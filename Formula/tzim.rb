@@ -62,6 +62,12 @@ class Tzim < Formula
   end
 
   def caveats
+    pdf_note = if version > Version.new("0.16.3")
+      "The default build also processes eligible PDF FlateDecode streams."
+    else
+      "This pinned release predates default PDF support."
+    end
+
     <<~EOS
       Default handlers: PNG/APNG, gzip, ZIP, ICO/CUR, eligible baseline sequential JPEG,
       TIFF and zlib. Baseline sequential JPEG is enabled by default and independently
@@ -69,7 +75,8 @@ class Tzim < Formula
       handlers, not a JPEG opt-in; for example, `--formats png` excludes JPEG.
       Progressive JPEG is not supported.
 
-      FLAC and PDF require non-default build features and are absent from this binary.
+      #{pdf_note}
+      FLAC requires a non-default build feature.
       FITS is also non-default; it requires a build with the `fits` feature and the
       `--fits-tile` run option, so it is absent from this Homebrew binary.
 
@@ -83,8 +90,9 @@ class Tzim < Formula
     formats = shell_output("#{bin}/tzim --list-formats")
     rows = formats.lines.drop(1).take_while { |line| !line.strip.empty? }
     expected = %w[PNG gzip ICO/CUR JPEG TIFF ZIP ZLIB]
+    expected << "PDF" if version > Version.new("0.16.3")
     actual = rows.map { |line| line.split.first }
     assert_equal expected, actual
-    refute_match(/^\s*(?:FLAC|PDF|FITS)\s/, formats)
+    refute_match(/^\s*(?:FLAC|FITS)\s/, formats)
   end
 end

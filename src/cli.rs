@@ -136,7 +136,7 @@ OPTIONS:
         --max-depth <N>        nesting depth limit (default: 3)
         --formats <LIST>       only process these formats: png, gzip, zip, ico,
                                jpeg, tiff, zlib, fits, flac, pdf; default builds
-                               enable JPEG V1; FLAC/PDF are optional features;
+                               enable JPEG V1 and PDF; FLAC is optional;
                                FITS needs --fits-tile
         --fits-tile            FITS tile compression; single-file TTY asks
                                after verification (default No); otherwise

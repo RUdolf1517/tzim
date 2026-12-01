@@ -40,7 +40,7 @@ jpeg-decoder = { version = "0.3", optional = true, default-features = false, fea
 [features]
 # One feature per handler family, so a build can drop what it will never see.
 # `default` is what the published binaries are built with.
-default = ["png", "gzip", "zip", "ico", "jpeg-v1", "tiff", "zlib", "zopfli"]
+default = ["png", "gzip", "zip", "ico", "jpeg-v1", "tiff", "zlib", "pdf", "zopfli"]
 gzip = ["dep:flate2", "dep:crc32fast"]
 png = ["dep:png", "dep:flate2", "dep:crc32fast"]
 zip = ["dep:flate2", "dep:crc32fast"]

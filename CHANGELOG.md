@@ -11,6 +11,10 @@ Planned releases are described in [docs/roadmap.md](docs/roadmap.md); the packag
 
 ## [Unreleased]
 
+### Changed
+
+- Enabled the existing PDF FlateDecode handler in default builds.
+
 ### Release tooling
 
 - Added a `publish-crates` workflow. Publishing a stable GitHub release now uploads that release tag to
@@ -294,7 +298,7 @@ Planned releases are described in [docs/roadmap.md](docs/roadmap.md); the packag
   and so measures more than the contract allows. `qpdf --check` passed on all 1 009 candidates and 173 rendered
   pages from 140 files were pixel-identical, so nothing was refused for unsoundness: it was refused for being a
   rounding error. What repacking would buy is **20.1 %**, which is the price of the invariant stated in bytes.
-  [guarantees §4.11](docs/guarantees.md#411-pdf--flatedecode-recompression-80-non-default-opt-in) keeps the contract and names it
+  [guarantees §4.11](docs/guarantees.md#411-pdf--flatedecode-recompression-80) keeps the contract and names it
   refused, as FLAC's did.
 - **FITS implementation is opt-in; the historical audit is retained with limits** (#59).
   [fits-audit §8](docs/fits-audit.md#8-the-measurement-and-the-rule-fixed-in-advance) measured 178 files from

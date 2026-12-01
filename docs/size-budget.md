@@ -5,14 +5,10 @@ Related: [dependencies](dependencies.md) · [roadmap](roadmap.md)
 A small binary is a project requirement, not a nice-to-have. But "small" is only meaningful when it is
 measured, so this document defines the budget, the build profile, and the exact procedure used to check it.
 
-> **Current #82 status:** the release default includes `jpeg-v1`; the owner-authorized stripped
-> `x86_64-unknown-linux-musl` ceiling is fixed at **1,082,208 bytes**. For each source SHA, the CI `binary size`
-> report and `size-<source SHA>` artifact retain the exact binary byte count/hash and full feature matrix; the
-> `JPEG default runtime cost` report and artifact retain per-file rows, refusals, tool identities, raw timing/RSS
-> and recomputed aggregates. The historical `979,808`-byte measurements below are pre-#82 only and are not
-> acceptance evidence for this build. Evidence is head-specific and must not be carried forward after a change.
-> The #82 limit is a ceiling, not a target: no verification is weakened and no measurement is rounded.
-> Details: [benchmarks.md](benchmarks.md#1-binary-size--measured).
+The stripped `x86_64-unknown-linux-musl` release has a ceiling of **1,205,088 bytes**. CI also checks
+the profile without PDF against the original #82 ceiling of **1,082,208 bytes** and limits the PDF
+size increase to **122,880 bytes (120 KiB)**. The `binary size` report and `size-<source SHA>` artifact
+record the exact counts, binary hash and feature matrix.
 
 ### Exact-head #79/#80 feature-size report — 2026-10-30
 
@@ -92,10 +88,9 @@ specific override is now in `Cargo.toml`, `jpeg-v1` is in the release default, a
 is **1 082 208 bytes**. The historical run does not prove the present tree fits: only the final-SHA static-musl
 measurement is acceptance evidence.
 
-The release-default binary is gated on every pull request: the `size` job fails if the stripped static-musl
-binary exceeds **1 082 208 bytes**. This exact owner-authorized ceiling is fixed for #82; a compiler or
-linker change that makes the final build exceed it is a failure to resolve, not a reason to move the gate.
-As before, the exact byte count and the feature matrix—not a green check alone—must be retained and reported.
+CI checks the release, the profile without PDF and the difference between them on every pull request.
+A local cross-build with Rust 1.100.1 and LLD measured 1,074,664 bytes without PDF and 1,190,024 bytes with
+PDF. The exact Linux CI counts are recorded with the source SHA.
 
 Reference point only (not a target): the official oxipng 10.2.1 Linux release archive is ~493 KiB
 compressed, and Leanify advertises "under 1 MB" for a C++ tool covering many formats. We are in the same
@@ -155,7 +150,7 @@ part of the interface rather than of a format handler; v0.13 draws that line in 
 dependency in the tree is behind a feature and every row below can drop it.
 
 ```toml
-default = ["png", "gzip", "zip", "ico", "jpeg-v1", "tiff", "zlib", "zopfli"]
+default = ["png", "gzip", "zip", "ico", "jpeg-v1", "tiff", "zlib", "pdf", "zopfli"]
 png     = ["dep:png", "dep:flate2", "dep:crc32fast"]
 gzip    = ["dep:flate2", "dep:crc32fast"]
 zip     = ["dep:flate2", "dep:crc32fast"]
@@ -167,7 +162,7 @@ tiff    = ["dep:flate2"]
 zlib    = ["dep:flate2"]
 fits    = ["dep:flate2", "dep:crc32fast"]   # tile compression; off by default, see guarantees §4.12
 flac    = ["dep:claxon", "dep:flacenc", "dep:md-5"]  # exact PCM, independent decoder; opt-in
-pdf     = ["zlib"]                 # single-FlateDecode streams only; opt-in
+pdf     = ["zlib"]                 # eligible FlateDecode streams; included in default
 zopfli  = ["dep:zopfli"]
 fuzz-api = []          # never in a release: it only exposes the parsers to fuzz/
 ```
@@ -208,8 +203,8 @@ measurement is 36 864 bytes, and the guess is recorded here rather than quietly 
 
 In this historical matrix, rows above `default` were the narrowing path and rows below it were the widening
 path (`jpeg-v1`, `fits`, and both together). #82 moves `jpeg-v1` into the current default. The current
-non-default handler features are `fits`, `flac` and `pdf`; `jpeg` remains a narrower codec-only gate below
-`jpeg-v1`. Of those three, only FITS is also a run-time opt-in (`--fits-tile`), while FLAC and PDF run as soon
+non-default handler features are `fits` and `flac`; `jpeg` remains a narrower codec-only gate below
+`jpeg-v1`. FITS also requires `--fits-tile` at run time, while FLAC and PDF run as soon
 as they are compiled. This historical table predates the last two and does not contain them. The current CI
 matrix and measured deltas are retained in the source-SHA-specific `binary size` report and
 `size-<source SHA>` artifact, not inferred from these historical values. Build recipes for the opt-in
@@ -238,7 +233,7 @@ cargo build --release
 
 # the published feature set plus one or all of the non-default handlers
 cargo build --release --features flac
-cargo build --release --features "fits,flac,pdf"
+cargo build --release --features "fits,flac"
 
 # one non-default handler and nothing else
 cargo build --release --no-default-features --features flac
@@ -375,12 +370,12 @@ because a handler change can move the size just as a `Cargo.toml` change can:
 
 1. builds the shipping profile (default features) for `x86_64-unknown-linux-musl`, and fails unless `file`
    reports it as static (`static-pie linked` since the musl target links position-independent);
-2. fails when `stat -c %s` exceeds the `full` budget in §1;
+2. checks the release size, the size without PDF and the PDF delta against the limits in §1;
 3. builds every feature combination in §3 in the same job and prints the table, so a pull request cannot
    claim a size saving without the number;
 4. publishes the whole report as a PR comment.
 
-The budget lives in the workflow (one `budget=` line next to the check) and in §1. When a release changes
+The budgets live in the workflow and in §1. When a release changes
 the size, both are updated in the same pull request: a document that disagrees with the gate is worse than
 no document.
 
