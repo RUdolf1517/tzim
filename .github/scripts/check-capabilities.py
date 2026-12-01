@@ -25,8 +25,9 @@ def check_default(value: dict) -> None:
     features = value["build_features"]
     assert features["default"] is True
     assert features["jpeg"] is True and features["jpeg-v1"] is True
-    assert "jpeg" in value["compiled_formats"]
-    assert "jpeg" in value["default_enabled_formats"]
+    assert features["pdf"] is True
+    assert all(name in value["compiled_formats"] for name in ("jpeg", "pdf"))
+    assert all(name in value["default_enabled_formats"] for name in ("jpeg", "pdf"))
     assert "fits" not in value["compiled_formats"]
     assert "fits" not in value["default_enabled_formats"]
     assert [item["format"] for item in value["handler_opt_ins"]] == ["jpeg"]

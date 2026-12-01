@@ -49,11 +49,11 @@ tried, and left byte-for-byte untouched.
 curl -fsSL https://raw.githubusercontent.com/RUdolf1517/tzim/main/install.sh | sh   # binary, no Rust
 brew tap RUdolf1517/tzim https://github.com/RUdolf1517/tzim && brew install RUdolf1517/tzim/tzim
 cargo install tzim --locked                                                          # Rust 1.88+
-cargo install tzim --locked --features "fits,flac,pdf"                               # + FITS, FLAC and PDF
+cargo install tzim --locked --features "fits,flac"                                   # + FITS and FLAC
 ```
 
-The prebuilt channels install the default handlers. FITS, FLAC and PDF are compiled only when their cargo
-feature is named, so adding them requires the cargo command; [docs/building.md](docs/building.md) has the
+Prebuilt releases from this version onward include the PDF handler. To add FITS or FLAC, build with the
+corresponding Cargo feature; [docs/building.md](docs/building.md) has the
 per-handler and feature-only recipes.
 
 After installing through Homebrew, run `brew update && brew upgrade` to upgrade tzim when a new stable release is available.
@@ -167,7 +167,7 @@ Full flag reference: [docs/cli.md](docs/cli.md).
 | zlib (`.zlib`, `.zz`) | v0.9 | Recompress the DEFLATE stream; header and Adler-32 preserved byte for byte | G3 |
 | FLAC | #79 | **Implemented in this unreleased branch behind the non-default `flac` feature.** At exact SHA `5967e318951f9c3945f0c256c3095b347483e234`, the frozen 43-row corpus optimized 23 files, left 7 already optimal, and retained 7 documented refusals plus 6 invalid controls. All 23 optimized candidates passed `flac --test`, `metaflac`, exact PCM comparison, and STREAMINFO-MD5 checks. The whole-corpus total was 109,472,390 → 108,727,820 bytes; the 23 optimized inputs were 91,284,082 → 90,539,512 bytes; 744,570 saved either way. This is limited corpus evidence, not full format admission ([audit](docs/flac-audit.md) · [status](docs/measurement-status.md) · [contract](docs/guarantees.md#49-flac--frame-re-encoding-79-non-default-opt-in)) | — |
 | FITS | v0.14 (not in the default build) | Tile-compress an uncompressed image HDU into a `BINTABLE` (`GZIP_1` for integers, `GZIP_2` for floats, quantisation off); every other HDU copied verbatim; opt-in via `--fits-tile` (a single-file TTY run asks default No after verification); the `fits` feature is off by default | G3 |
-| PDF | #57 / #80 | **Implemented in this unreleased branch behind the non-default `pdf` feature.** The 21-output #57 run at exact SHA `5967e318951f9c3945f0c256c3095b347483e234` applied the original accepted-subset `faithful_pct` rule: median 0.00034127460376596526%, below the 1% refusal bar, so the threshold result is **refused after measurement**. Permitted-qpdf and forbidden-repack distributions, qpdf checks, and MuPDF render results are in the audit; the separately owner-authorized #80 implementation remains opt-in and repacking remains forbidden ([contract](docs/guarantees.md#411-pdf--flatedecode-recompression-80-non-default-opt-in) · [audit](docs/pdf-audit.md) · [status](docs/measurement-status.md)) | — |
+| PDF | #57 / #80 | **Enabled by default for eligible FlateDecode streams.** The 21-output #57 run at exact SHA `5967e318951f9c3945f0c256c3095b347483e234` applied the original accepted-subset `faithful_pct` rule: median 0.00034127460376596526%, below the 1% refusal bar, so the threshold result is **refused after measurement**. Permitted-qpdf and forbidden-repack distributions, qpdf checks, and MuPDF render results are in the audit; the #80 handler recompresses eligible streams and preserves the existing object graph ([contract](docs/guarantees.md#411-pdf--flatedecode-recompression-80-non-default-opt-in) · [audit](docs/pdf-audit.md) · [status](docs/measurement-status.md)) | — |
 | WebP, AVIF/HEIC, MP4/MKV, MP3, GIF, xz/zstd/7z | — | **Not planned** ([why](docs/formats.md#5-refused-formats)) | — |
 
 A format is listed as supported only when its contract and its tests exist. The release default processes only
@@ -180,9 +180,8 @@ every reader that indexes `NAXIS1`. The `fits` cargo feature is the code: it is 
 that wants FITS is `cargo build --release --features fits`, and [size-budget §3](docs/size-budget.md#3-feature-matrix)
 measures what it costs: **+36 KiB**, which is enough to break the byte-exact gate on the default build. `--list-formats` names FITS only when the feature is compiled in.
 
-FLAC and PDF have the same compile-time switch and no run-time one: `cargo build --release --features flac` and
-`cargo build --release --features pdf` add each handler to the default set, and `--features "fits,flac,pdf"`
-adds all three. Once compiled, FLAC and PDF are processed without a flag; `--formats` can narrow a run.
+The default build processes eligible PDFs without a flag. `cargo build --release --features flac` adds FLAC,
+and `--features "fits,flac"` adds both optional handlers. Use `--formats pdf` to process only PDF files.
 Building, installing and checking the result are in [docs/building.md](docs/building.md).
 
 FITS remains an opt-in implementation, not full format admission or a stability claim. At exact source SHA `c69d25e377215031dee2f2245afc967604423ae9`, fixed run [41215985536](https://github.com/RUdolf1517/tzim/actions/runs/41215985536) passed all 14 reference-candidate `funpack -C` round trips. The exact comparator found 20/20 HDUs equal through the literal `END` card, with zero inserted, dropped, or changed cards and zero storage-payload mismatches; the positive and negative controls passed. `fitsverify -l` reported 10 clean passes and 4 passes with inherited source warnings. The unchanged #59 rule was **applied** for opt-in `--fits-tile`; Tier 1 is empty/not evaluated, and Tzim skipped all 14 products unchanged. This does not claim full FITS admission or change the ROSAT permission/no-payload-publication boundary. The earlier padded-comparator 0/14 findings remain historical, not candidate-content verdicts; see the [exact report](https://github.com/RUdolf1517/tzim/pull/91#issuecomment-6545587417), [FITS audit](docs/fits-audit.md#15-current-exact-sha-rerun-at-c69d25e), and [measurement status](docs/measurement-status.md). No source repair or FITS-byte upload occurred.

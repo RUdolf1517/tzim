@@ -4,13 +4,8 @@ Related: [dependencies](dependencies.md) · [size budget](size-budget.md) · [fo
 
 Every prebuilt channel — `install.sh`, the Homebrew formula, the `.deb` and `.rpm` packages, the Windows
 installer and the local winget manifest — installs one binary built with Cargo's `default` feature set. That
-set covers PNG/APNG, gzip, ZIP, ICO/CUR, baseline JPEG, TIFF and zlib. It does **not** contain FITS, FLAC or
-PDF: the handlers are in the repository and CI compiles them, but a released binary leaves those files
-alone — `skipped`, with `this build has no <format> handler` — until it is rebuilt with the matching cargo
-feature.
-
-This page is the exact recipe for those three handlers, for a build that drops default handlers, and for
-checking afterwards what a binary actually contains.
+set covers PNG/APNG, gzip, ZIP, ICO/CUR, baseline JPEG, TIFF, zlib and eligible PDF files. FITS and FLAC need
+their matching Cargo features. Use `--capabilities` to check the features in an installed binary.
 
 ---
 
@@ -20,7 +15,7 @@ checking afterwards what a binary actually contains.
 | --- | --- | --- | --- | --- |
 | FITS | `fits` | no | parser, `BINTABLE` writer and verifier; `flate2` and `crc32fast` are already in the tree | `--fits-tile`. Without it a FITS file is `skipped` with `pass --fits-tile` |
 | FLAC | `flac` | no | handler plus the `claxon`, `flacenc` and `md-5` crates | none: enabled as soon as it is compiled; `--formats flac` can narrow a run |
-| PDF | `pdf` | no | handler; enables the existing `zlib` feature | none: enabled as soon as it is compiled; `--formats pdf` can narrow a run |
+| PDF | `pdf` | yes | handler; enables the existing `zlib` feature | none: enabled as soon as it is compiled; `--formats pdf` can narrow a run |
 | JPEG verifier | `jpeg-v1` | yes | the independent `jpeg-decoder` pixel check | none. A build with `jpeg` but not `jpeg-v1` has the codec only, keeps JPEG opt-in via `--formats jpeg`, and does not run the independent pixel check |
 | Zopfli | `zopfli` | yes | the strongest DEFLATE encoder | `--zopfli` |
 
@@ -46,10 +41,9 @@ default handler and adds the named one. From a checkout:
 ```sh
 cargo build --release --locked --features fits
 cargo build --release --locked --features flac
-cargo build --release --locked --features pdf
 
-# all three at once
-cargo build --release --locked --features "fits,flac,pdf"
+# both at once
+cargo build --release --locked --features "fits,flac"
 ```
 
 The binary is `target/release/tzim`. Rust 1.88 or newer is required, as for any other build. No C compiler,
@@ -62,7 +56,7 @@ For a static Linux binary, add the musl target and the same flags:
 ```sh
 rustup target add x86_64-unknown-linux-musl
 cargo build --release --locked --target x86_64-unknown-linux-musl \
-    --features "fits,flac,pdf"
+    --features "fits,flac"
 ```
 
 ---
@@ -73,27 +67,26 @@ cargo build --release --locked --target x86_64-unknown-linux-musl \
 to the same command to install a binary that has the opt-in handlers:
 
 ```sh
-cargo install tzim --locked --features "fits,flac,pdf"
+cargo install tzim --locked --features "fits,flac"
 
 # the checkout you are in, including an unreleased branch
-cargo install --path . --locked --features "fits,flac,pdf"
+cargo install --path . --locked --features "fits,flac"
 ```
 
 Cargo refuses to replace an existing installation unless `--force` is given. The shell installer, Homebrew,
-the Linux packages and the Windows installer have no feature switch and cannot be used to add FITS, FLAC or
-PDF; those channels always install the default binary described in [releases §2](releases.md#2-what-a-release-contains).
+the Linux packages and the Windows installer have no feature switch for FITS or FLAC. Those channels install the default binary described in [releases §2](releases.md#2-what-a-release-contains).
 
 ---
 
 ## 4. A build with only the handler you need
 
 `--no-default-features` removes every default handler and dependency; name back exactly what you want. The
-`flac` and `pdf` lines are what CI's per-handler `opt-in-format-matrix` compiles; `png,gzip` is the smallest
+`flac` and `pdf` lines are what CI's per-handler `isolated-format-matrix` compiles; `png,gzip` is the smallest
 useful optimizer, and the `minimal` job goes one step further with `png` alone
 ([testing §4](testing.md#4-continuous-integration)):
 
 ```sh
-# one opt-in handler and nothing else
+# one handler at a time
 cargo build --release --locked --no-default-features --features flac
 cargo build --release --locked --no-default-features --features pdf
 cargo build --release --locked --no-default-features --features fits
@@ -115,7 +108,7 @@ or the `png` crate with it. A feature-only build has no `--zopfli` unless `zopfl
 ./target/release/tzim --capabilities
 ```
 
-`--list-formats` prints a row per compiled handler, so FITS, FLAC and PDF appear only when selected.
+`--list-formats` prints a row per compiled handler, including PDF in a default build.
 `--capabilities` is the machine-readable answer and keeps three things apart
 ([cli §4](cli.md#capabilities-document)):
 
@@ -142,7 +135,7 @@ cargo test --locked --no-default-features --features pdf --lib
 
 `--all-features` is the right command for tests and the wrong one for a binary: it also enables `fuzz-api`,
 which exists only to let `fuzz/` call the parsers and is never enabled for a release. A binary with every
-handler and no fuzz entry points is `--features "fits,flac,pdf"` on top of the default set, not
+handler and no fuzz entry points is `--features "fits,flac"` on top of the default set, not
 `--all-features`.
 
 The `jpeg` feature without `jpeg-v1` is also deliberate but narrower than a release: it removes the

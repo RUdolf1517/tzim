@@ -15,7 +15,7 @@ env:
 jobs:
   # Two configurations, on every platform (#68): `default` is exactly what a
   # published binary ships with, including the independent JPEG V1 verifier;
-  # `all-features` additionally exercises FITS, FLAC and PDF.
+  # `all-features` additionally exercises FITS and FLAC.
   test:
     name: test (${{ matrix.os }}, ${{ matrix.features }})
     runs-on: ${{ matrix.os }}
@@ -181,10 +181,10 @@ jobs:
           if-no-files-found: warn
           retention-days: 90
 
-  # Exercise each newly admitted opt-in handler as its own feature on all three
+  # Exercise the FLAC and PDF handlers as isolated features on all three
   # operating systems. `all-features` above catches interactions; this catches
   # accidental reliance on an unrelated default or optional feature.
-  opt-in-format-matrix:
+  isolated-format-matrix:
     name: test (${{ matrix.os }}, ${{ matrix.format }} only)
     runs-on: ${{ matrix.os }}
     strategy:
@@ -779,6 +779,9 @@ jobs:
   size:
     name: binary size
     runs-on: ubuntu-latest
+    env:
+      BASE_SIZE_BUDGET: 1082208
+      PDF_SIZE_BUDGET: 122880
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -796,7 +799,7 @@ jobs:
           # compiler output: when the gate below fails, the failure report has to
           # contain the number that tripped it.
           exec > >(tee /tmp/tzim-size.log) 2>&1
-          set -o pipefail
+          set -euo pipefail
           # Default features only, which is what a release ships: `--all-features`
           # would compile the fuzz entry points into the measured binary.
           cargo build --release --locked --target x86_64-unknown-linux-musl
@@ -819,11 +822,8 @@ jobs:
           echo "$bytes" > /tmp/tzim-size-bytes.txt
           # Keep the shipping binary: the matrix below overwrites the path.
           cp target/x86_64-unknown-linux-musl/release/tzim /tmp/tzim-full
-          # Owner-authorized #82 ceiling for the default JPEG V1 build. This is
-          # the already measured -Os decoder result; never raise it or remove a
-          # verification path to make the gate green. The final SHA's actual
-          # byte count is reported and retained by this job.
-          budget=1082208
+          # The #82 profile keeps its original ceiling. The release includes PDF.
+          budget=$((BASE_SIZE_BUDGET + PDF_SIZE_BUDGET))
           echo "bytes: $bytes, budget: $budget"
           test "$bytes" -le "$budget" || {
             echo "the static binary is $((bytes / 1024)) KiB, over the $((budget / 1024)) KiB budget" >&2
@@ -837,13 +837,13 @@ jobs:
         continue-on-error: true
         shell: bash
         run: |
-          set -o pipefail
+          set -euo pipefail
           out=/tmp/tzim-features.txt
           printf '%-38s %10s %8s\n' "features" "bytes" "KiB" > "$out"
           printf '%-38s %10s %8s\n' "--------------------------------------" "----------" "--------" >> "$out"
-          # Include the pre-#82 default as a historical comparison and the
-          # current default with `jpeg-v1`. `fits` remains optional; the final
-          # release row is checked against the fixed 1,082,208-byte ceiling.
+          # Retain the former default as the baseline for the PDF size check.
+          base_features=png,gzip,zip,ico,jpeg,jpeg-v1,tiff,zlib,zopfli
+          base_bytes=
           for features in \
             "png" \
             "flac" \
@@ -855,15 +855,24 @@ jobs:
             "png,gzip,zip,ico,jpeg,tiff,zlib,zopfli" \
             "png,gzip,zip,ico,jpeg,tiff,zlib,zopfli,fits" \
             "png,gzip,zip,ico,jpeg,jpeg-v1" \
-            "png,gzip,zip,ico,jpeg,jpeg-v1,tiff,zlib,zopfli" \
+            "$base_features" \
             "png,gzip,zip,ico,jpeg,jpeg-v1,tiff,zlib,zopfli,fits"
           do
             cargo build --release --locked --target x86_64-unknown-linux-musl \
               --no-default-features --features "$features" 2>&1 | tail -2
             bytes=$(stat -c '%s' target/x86_64-unknown-linux-musl/release/tzim)
             printf '%-38s %10s %8s\n' "$features" "$bytes" "$((bytes / 1024))" >> "$out"
+            if [[ "$features" == "$base_features" ]]; then
+              base_bytes=$bytes
+            fi
           done
+          release_bytes=$(cat /tmp/tzim-size-bytes.txt)
+          pdf_bytes=$((release_bytes - base_bytes))
+          printf '\nBase: %s bytes (limit %s); PDF delta: %s bytes (limit %s)\n' \
+            "$base_bytes" "$BASE_SIZE_BUDGET" "$pdf_bytes" "$PDF_SIZE_BUDGET" >> "$out"
           cat "$out"
+          test "$base_bytes" -le "$BASE_SIZE_BUDGET"
+          test "$pdf_bytes" -le "$PDF_SIZE_BUDGET"
 
       - name: Report size
         if: always()

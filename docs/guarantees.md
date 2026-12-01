@@ -910,20 +910,20 @@ the same reasoning.
 
 ---
 
-### 4.11. PDF — FlateDecode recompression (#80, non-default opt-in)
+<a id="411-pdf--flatedecode-recompression-80-non-default-opt-in"></a>
 
-**Implementation status: present behind the non-default `pdf` feature in this unreleased PR branch; no
-release-default or full-admission claim is made.** The 2,208-file historical audit in
+### 4.11. PDF — FlateDecode recompression (#80)
+
+**The default build includes this handler for the subset described below.** The 2,208-file historical audit in
 [pdf-audit §9](pdf-audit.md#9-the-measurement-method-corpus-and-the-rule-that-is-fixed-in-advance) remains
 unchanged. The fixed #57 21-output sample at exact SHA `5967e318951f9c3945f0c256c3095b347483e234` produced an
 accepted-subset `faithful_pct` median of 0.00034127460376596526%; the original rule was applied and returned
 **refused after measurement** (<1% refusal bar). The permitted-qpdf and forbidden-repack distributions, qpdf
 checks and MuPDF render results are in [pdf-audit §13](pdf-audit.md#13-pr-84-exact-head-57-rerun-at-5967e31).
-This measurement decision does not change the owner's separate #80 authorization for a non-default
-implementation. The historical 20.1% forbidden-repacking number remains outside this contract: flattening
+The #80 implementation was originally authorized as a separate opt-in handler. The historical 20.1% forbidden-repacking number remains outside this contract: flattening
 revisions, regenerating object streams and renumbering objects is a different risk class, not a recompress.
 
-The handler recompresses only eligible FlateDecode streams. The feature is off by default. It supports a
+The handler recompresses only eligible FlateDecode streams. It supports a
 single-revision classic cross-reference table or a supported cross-reference stream; it never flattens revisions
 or serializes an object graph. A `FlateDecode` payload **is** an RFC 1950 stream, so the transformation reuses
 the zlib contract in [§4.10](#410-zlib-rfc-1950--v09), applied inside a container.

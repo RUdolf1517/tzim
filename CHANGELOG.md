@@ -11,6 +11,10 @@ Planned releases are described in [docs/roadmap.md](docs/roadmap.md); the packag
 
 ## [Unreleased]
 
+### Changed
+
+- Enabled the existing PDF FlateDecode handler in default builds.
+
 ### Release tooling
 
 - Added a `publish-crates` workflow. Publishing a stable GitHub release now uploads that release tag to

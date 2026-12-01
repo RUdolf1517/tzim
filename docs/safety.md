@@ -195,8 +195,7 @@ For very large files on nearly full volumes, free at least the size of the large
 few-hundred-megabyte image is a legitimate `--jobs 4`. Bytes are bounded by `--memory-budget` instead
 (issue #51, decision O2-D).
 
-What a single file can cost, and what the guard therefore charges for it. The non-default `pdf` and `flac`
-features are included in this model: PDF accepts at most 100,000 objects and shares a 100,000-value-node cap
+What a single file can cost, and what the guard therefore charges for it. The memory model covers PDF and FLAC scratch space. PDF accepts at most 100,000 objects and shares a 100,000-value-node cap
 across the xref/trailer, direct objects, and all decoded object-stream members. Each member is parsed within the
 remaining budget. Decoded `/ObjStm` data is limited to 8 MiB, and a 128 MiB reserve covers parser collections
 plus bounded xref/object-stream decode buffers. Its name copies and rewrite patches are charged per input byte.
