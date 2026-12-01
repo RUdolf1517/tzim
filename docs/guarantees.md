@@ -910,7 +910,7 @@ the same reasoning.
 
 ---
 
-<a id="411-pdf--flatedecode-recompression-80-non-default-opt-in"></a>
+<a name="411-pdf--flatedecode-recompression-80-non-default-opt-in"></a>
 
 ### 4.11. PDF — FlateDecode recompression (#80)
 
