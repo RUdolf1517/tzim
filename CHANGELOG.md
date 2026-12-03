@@ -23,6 +23,11 @@ Planned releases are described in [docs/roadmap.md](docs/roadmap.md); the packag
 
 ### Documentation
 
+- Corrected stale claims across the README and docs: shipped FLAC/PDF are no longer called unreleased,
+  the size badge and budgets match the 1,082,208-byte ceiling, the detection table lists JPEG and TIFF,
+  refusals name the actual pure-Rust codec status, and the CLI documents the shipped man page and
+  completions. Added an "implemented, not in the default build" table for FITS, FLAC and PDF and a
+  candidates table for zstd, ICO DIB → PNG, TIFF LZW/PackBits and DICOM.
 - Added [building.md](docs/building.md): the exact `cargo build` and `cargo install` commands for the three
   non-default handlers (`fits`, `flac`, `pdf`), feature-only builds, the run-time switch each handler needs,
   how to confirm the result with `--list-formats` and `--capabilities`, and why `--all-features` is a test
@@ -104,8 +109,8 @@ Planned releases are described in [docs/roadmap.md](docs/roadmap.md); the packag
   packaging 26.3 are pinned in both requirements sets (including the separately installed build requirements).
   These are Python build/measurement tools, not runtime dependencies of the Rust binary; the Rust dependency
   graph is unchanged.
-- Current CLI and Windows installation examples identify the prepared v0.16.1 version. Historical v0.16.0
-  publication and TerminalTrove records remain historical; no tag or release assets are implied here.
+- The v0.16.1 CLI and Windows installation examples identify v0.16.1. Historical v0.16.0 publication and
+  TerminalTrove records remain historical; no tag or release assets are implied here.
 - No new format admission or default-admission policy was added. FLAC/PDF/FITS remain opt-in, FITS still
   requires `--fits-tile`, and the supported JPEG subset is unchanged.
 

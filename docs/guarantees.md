@@ -383,7 +383,7 @@ structure is copied and only the fields that must change are patched.
   require stored entries. It is deliberately **not implemented**; if it is added, it will be an explicit
   opt-in with an ODF/EPUB/installer deny-list and its own contract clause.
 
-**Verification IDs:** `T-ZIP-01` … `T-ZIP-12`.
+**Verification IDs:** `T-ZIP-01` … `T-ZIP-13`.
 
 ---
 
@@ -539,7 +539,7 @@ nobody on this project wrote.
 allowlist: naming a list narrows processing (for example, `--formats png` excludes JPEG). A build that
 includes `jpeg` without `jpeg-v1` keeps JPEG opt-in, and any `--no-default-features` build can omit it.
 
-**Verification IDs:** `T-JPG-01` … `T-JPG-08`.
+**Verification IDs:** `T-JPG-01` … `T-JPG-10`.
 
 ---
 
@@ -676,11 +676,11 @@ disappears from the IFD and its out-of-line value stops being written. The list 
 | 40093 | `XPAuthor` | Windows author |
 | 40094 | `XPKeywords` | Windows keywords |
 | 40095 | `XPSubject` | Windows subject |
-| 42112 | `GDAL_NODATA` | the nodata marker of a geospatial raster |
+| 42112 | `GDAL_METADATA` | the geospatial metadata block |
 
 Everything else is kept, in particular `Orientation` (274), `XResolution`/`YResolution` (282/283),
 `ResolutionUnit` (296), `ColorMap` (320), `ICCProfile` (34675), the XMP packet (700), `GeoKeyDirectory`
-(34735) and the private tags. `42113` (`GDAL_METADATA`) is **kept** on purpose: it is not in the list.
+(34735) and the private tags. `42113` (`GDAL_NODATA`) is **kept** on purpose: it is not in the list.
 
 **Refused (skipped, exit 0):** BigTIFF, tiles, more than one IFD, planar `2`, predictor other than `1`/
 absent, `FillOrder 2`, LZW/JPEG/PackBits/CCITT compression, an unknown out-of-line tag, unplaceable
@@ -723,7 +723,7 @@ entropy of its content, while a TIFF from a modern scanner is often already Defl
 
 ### 4.9. FLAC — frame re-encoding (#79, non-default opt-in)
 
-**Implementation status: present behind the non-default `flac` feature in this unreleased PR branch; full
+**Implementation status: present behind the non-default `flac` feature since v0.15.0; full
 format admission and release claims remain separate.** The audit behind the historical refusal is
 [flac-audit.md](flac-audit.md): its 0.4% musical-material result, 0% at `flac -8`, and estimated +150…300 KiB
 cost remain unchanged historical evidence. The owner separately authorized #79 despite that result.
@@ -901,18 +901,16 @@ and a stream from an old or lazy encoder has far more than a percent. `--zopfli`
 **Raw DEFLATE is not supported, deliberately.** A bare DEFLATE stream has no header, no trailer and no
 signature: there is no byte sequence that identifies one, so a file cannot be recognised without trying to
 decompress every file passed to the tool and accepting whatever happens to parse. That guesses, and guessing
-is the one thing this project does not do. It is refused in [formats §5](formats.md#5-refused-formats) with
+is the one thing this project does not do. It is refused in [formats §5](formats.md#5-refused-formats-and-candidates) with
 the same reasoning.
 
 **Verification IDs:** `T-ZL-01` … `T-ZL-09`.
 
 ---
 
----
-
 ### 4.11. PDF — FlateDecode recompression (#80, non-default opt-in)
 
-**Implementation status: present behind the non-default `pdf` feature in this unreleased PR branch; no
+**Implementation status: present behind the non-default `pdf` feature since v0.15.0; no
 release-default or full-admission claim is made.** The 2,208-file historical audit in
 [pdf-audit §9](pdf-audit.md#9-the-measurement-method-corpus-and-the-rule-that-is-fixed-in-advance) remains
 unchanged. The fixed #57 21-output sample at exact SHA `5967e318951f9c3945f0c256c3095b347483e234` produced an

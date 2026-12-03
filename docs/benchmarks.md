@@ -75,7 +75,8 @@ changes did it — `opt-level = "s"` for this crate with `-O3` kept for the code
 corpus, see [size-budget §5.1](size-budget.md#51-the-measurements-behind-the-current-profile)), and integer
 formatting in `src/report.rs`, which removes the general `core::fmt` path (−20 KiB, no output change).
 
-The binary is statically linked, contains no C code, and requires no runtime beyond the OS.
+The Linux musl build is statically linked and links no C library; macOS and Windows use the OS runtime.
+The binary needs no external codec or program.
 
 What this size includes: the CLI and argument parser, directory walker, the replacement pipeline with
 fsync/rename handling, the PNG chunk walker and scanline filter engine, the gzip container code, the DEFLATE
@@ -88,7 +89,10 @@ order of magnitude while carrying an independent verification decoder.
 
 ---
 
-## 2. Correctness evidence — measured
+## 2. Correctness evidence — v0.10.0 snapshot
+
+These counts are frozen at the v0.10.0 pull request, not the current tree. Current counts vary by feature set
+and target; [testing](testing.md) is the policy, and CI is the live result.
 
 | Metric | Value |
 | --- | --- |
@@ -274,13 +278,14 @@ single-job and parallel, peak RSS, and the corpus itself as a stable target.
 
 ---
 
-## 5. Known resource behaviour (v0.1)
+## 5. Known resource behaviour (v0.1 history)
 
-These are properties of the current implementation, recorded so they are not mistaken for bugs:
+These were the v0.1 properties; the current memory model is in [safety §7.1](safety.md#71-memory--an-enforced-budget)
+and the current flag defaults are in [cli](cli.md#2-options).
 
-- **Memory:** each file is read into memory once, and a PNG candidate is buffered compressed (bounded by the
-  input size). A PNG is decoded row by row during verification, so pixel memory is one row per decoder, not
-  one image. The 2 GiB default `--max-size` therefore bounds worst-case memory per job.
+- **Memory (v0.1):** each file was read into memory once, and the old 2 GiB default `--max-size` bounded
+  worst-case memory per job. The current budget is computed per file as
+  `6 × max-size + 8 × max-pixels + 4 × max-uncompressed + 128 MiB`.
 - **Parallelism:** `--jobs` defaults to `min(cores, 4)`, or `min(cores, 2)` with `--zopfli`, which also bounds
   the number of in-flight candidates.
 - **Disk:** one temporary file per in-flight file, in the destination directory, removed on every exit path

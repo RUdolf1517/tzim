@@ -64,13 +64,11 @@ values; its version, URLs and hashes are updated by the follow-up described belo
 cannot describe the same binary differently.
 
 Builds run on the platform's own GitHub-hosted runner, except the Linux binary, which is cross-compiled to
-musl. Nothing is built on a developer machine: the development sandbox has no Rust toolchain, so the
-release workflow is the only place a shipped binary is produced.
+musl. Release builds are produced in CI; no developer machine is part of the release path.
 
 ### 2.1 Install channels
 
-The explicit v0.16.3 examples below are intended for use after the release tag and assets exist; this
-release-candidate preparation does not create either.
+The explicit v0.16.3 examples below target the published release (tag and assets exist since 2026-11-18).
 
 | Channel | Platforms | Command |
 | --- | --- | --- |
@@ -88,10 +86,9 @@ release has no asset for the current platform, or when the platform has no prebu
 checksum, unpacking, executable or version error is fatal and never gets reported as an absent asset. A 404 for
 a mirrored asset is also fatal: a broken or incomplete mirror must not silently switch installation sources.
 
-**A version pin is honored on every path.** For v0.16.3, once its release tag is published, a pinned
-`TZIM_VERSION=0.16.3` with a missing GitHub release asset may fall back to
-`cargo install --git ... --tag v0.16.3`; it never uses `TZIM_BRANCH` or `main`. This RC preparation does
-not create that tag or its assets. Without a version pin, source fallback uses `TZIM_BRANCH` (default `main`).
+**A version pin is honored on every path.** For v0.16.3, a pinned `TZIM_VERSION=0.16.3` with a missing GitHub
+release asset may fall back to `cargo install --git ... --tag v0.16.3`; it never uses `TZIM_BRANCH` or `main`.
+Without a version pin, source fallback uses `TZIM_BRANCH` (default `main`).
 Both the downloaded executable and cargo-built executable are run with `--version` before and after
 installation; a pinned version must match exactly. The
 PowerShell installer resolves `latest` once through the GitHub Releases API, then uses fixed-tag URLs for the
@@ -119,9 +116,9 @@ binaries but not hashes — an explicit, documented risk rather than a silent on
 ### Windows manual ZIP fallback
 
 The Windows ZIP remains available for users who prefer to install it themselves. The following commands
-target v0.16.3 once its tag and release assets are published; this RC preparation does not create them.
-They download the archive and matching checksum file, verify the exact asset before extraction, and leave
-user `PATH` unchanged. For another release, change `$tag` and the output directory to match.
+target the published v0.16.3 release. They download the archive and matching checksum file, verify the exact
+asset before extraction, and leave user `PATH` unchanged. For another release, change `$tag` and the output
+directory to match.
 
 ```powershell
 $tag = 'v0.16.3'

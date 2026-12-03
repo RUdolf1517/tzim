@@ -93,7 +93,7 @@ Additional requirements:
 | Crate | Direct | Compiled by | Purpose | In the binary |
 | --- | --- | --- | --- | --- |
 | `flate2` | yes | features `png`, `gzip`, `zip`, `tiff`, `zlib`, `fits` | DEFLATE decode/encode | with any of those |
-| `crc32fast` | yes | features `png`, `gzip`, `zip`, `fits` | checksums | with any of those |
+| `crc32fast` | yes | features `png`, `gzip`, `zip`, `fits`, `jpeg-v1` | checksums | with any of those |
 | `png` | yes | feature `png` (and `ico`, which requires it) | independent verification decoder | with `png` |
 | `zopfli` | yes | feature `zopfli` | strongest encoder | only with `zopfli` |
 | `jpeg-decoder` | yes | `jpeg-v1` (included in `default` under #82) | independent pixel verification of JPEG candidates | release default and `jpeg-v1` builds |
@@ -111,7 +111,7 @@ enabling `pdf` and `fits` (which add no crate), is a matter of naming their feat
 
 The JPEG, ICO, TIFF, zlib, PDF and FITS handlers add no format-specific dependency; PDF uses the existing
 `flate2` zlib path, and FITS uses `flate2` plus `crc32fast`. Historically, **v0.4, v0.6, v0.7, v0.9 and
-v0.14 added none**. The unreleased #84 FLAC follow-up adds the three crates in §2.7, all behind `flac` and
+v0.14 added none**. The `flac` feature added the three crates in §2.7 in v0.15.0; all are behind `flac` and
 outside `default`. **v0.10 added `indicatif`** for the progress line and **v0.13 removed it** (§2.9);
 **v0.13 added `jpeg-decoder`** for the `jpeg-v1` feature after the argument in §2.10. Each grant is argued on
 its own, and no new dependency is enabled in the default build.
@@ -130,13 +130,13 @@ instead of using a vetted crate.
   libjpeg-turbo and do export `jpeg_read_coefficients` / `jpeg_write_coefficients`. Using them would mean
   (a) `unsafe` FFI, which `[lints.rust] unsafe_code = "forbid"` rejects; (b) a C toolchain on Linux, macOS
   and Windows plus the musl cross-build used for the size measurement; (c) a build that is no longer
-  offline-and-`--offline`; (d) several hundred KiB of C object code in a binary with a 2 200 KiB budget.
+  offline-and-`--offline`; (d) several hundred KiB of C object code in a binary with a 1,082,208-byte ceiling.
   Each of those contradicts a rule in §1.
 - **What is left is a bounded, testable amount of code.** The handler is a marker parser, a canonical
   Huffman decoder, an encoder with the same table construction the standard specifies in Annex K.2, and a
-  coefficient-comparison verifier. It is roughly 1 100 lines of safe Rust with no `unsafe`, and every table
+  coefficient-comparison verifier. It is roughly 1,600 lines of safe Rust with no `unsafe`, and every table
   it generates is validated before use (no overfull space, no duplicate symbols, no all-ones code), then
-  exercised by a 4 000-case property test.
+  exercised by a 4,000-case randomized test.
 - **Verification is stronger, not weaker.** Because both encode and decode live here, the verifier can
   compare coefficients rather than pixels — a condition that implies pixel identity but is not implied by
   it. That is also the residual risk: a defect symmetric in the two would be invisible. v0.13 answers it
@@ -149,9 +149,9 @@ instead of using a vetted crate.
 
 The historical audit measured 0.4 % on musical material and 0 % on files already written at `flac -8`, while
 the encoder and independent decoder were estimated to add 150–300 KiB
-([flac-audit §7](flac-audit.md#7-decision-refused-and-the-measurement-behind-it)). Those values remain
-historical, not current size/speed evidence. The owner authorized #79 despite that result. The unreleased #84
-implementation pins the reviewed versions below behind `flac`; none is enabled in `default`.
+([flac-audit §7](flac-audit.md#7-decision-refused-and-the-measurement-behind-it)). The owner authorized #79
+despite that result. The `flac` feature shipped in v0.15.0; it pins the reviewed versions below and is not
+enabled in `default`.
 
 | Crate | Locked version | Licence | Role | Selected configuration and dependency effect |
 | --- | --- | --- | --- | --- |
@@ -169,8 +169,9 @@ codec or C compiler. `flacenc`'s Rust build script uses `built` for compile-time
 transitive dependencies and licenses are in `Cargo.lock` and the table above; Cargo CI must verify compilation,
 tests and `cargo deny` before these dependencies are accepted.
 
-Binary cost and current size/speed/gain are unmeasured; the historical estimate is not a result. The feature
-matrix in [size-budget §3](size-budget.md#3-feature-matrix) is where a measured number will appear.
+Measured cost: the complete `flac`-only build is 836,384 bytes and the `pdf`-only build 742,176 bytes at exact
+SHA `7b82c9e` ([size-budget §1](size-budget.md#1-budget)). The fixed corpus saved 744,570 bytes with `flac`.
+The feature matrix in [size-budget §3](size-budget.md#3-feature-matrix) keeps the per-feature numbers.
 
 ---
 
@@ -274,7 +275,7 @@ CI job one `pip install`.
 | `tempfile` | we need a specific naming scheme and a specific directory; about 60 lines, fully testable |
 | `walkdir` | directory traversal with our own symlink and dedup policy is under 100 lines and removes a policy mismatch |
 | `anyhow` / `thiserror` | one `enum Error` with `Display`; error chains are not part of our public interface |
-| `zip` | its writer does not guarantee preservation of every extra field, the archive order, or a prepended prefix; our contract requires byte-level fidelity (see [formats](formats.md#5-refused-formats)) |
+| `zip` | its writer does not guarantee preservation of every extra field, the archive order, or a prepended prefix; our contract requires byte-level fidelity (see [formats](formats.md#5-refused-formats-and-candidates)) |
 | `oxipng` | pulls `libdeflater` (C), `indexmap`, `rgb`, `rustc-hash`, `log`; and verifying oxipng with oxipng would defeat the independence requirement |
 | `mozjpeg-sys`, `turbojpeg` | C codecs behind `unsafe` FFI; they do expose DCT coefficients, but they break the no-`unsafe` rule, need a C toolchain on three platforms plus musl, and add hundreds of KiB (see §2.6) |
 | `zune-jpeg` | returns pixels; re-encoding from pixels would be lossy (§2.6). `jpeg-decoder` was accepted for *verification* only, under the `jpeg-v1` feature (§2.10) |
@@ -293,8 +294,7 @@ These never appear in a release binary:
 
 | Crate / tool | Purpose |
 | --- | --- |
-| `proptest` | property tests: filters round-trip, "output never larger", "verification always passes" |
-| `libfuzzer-sys` (in `fuzz/`) | `cargo-fuzz` targets for the PNG, gzip and ZIP parsers |
+| `libfuzzer-sys` (in `fuzz/`) | `cargo-fuzz` targets: `roundtrip` and `strip` exercise every compiled handler; `jpeg_decode` is JPEG-specific. Seeds cover JPEG, PNG/TIFF, zlib, FLAC and PDF |
 | `cargo-bloat` | per-crate size attribution when tuning the binary |
 | `cargo-deny` | licence, duplicate and advisory checks in CI |
 | `cargo-audit` | RustSec advisory database check in CI |
@@ -323,9 +323,8 @@ enforces the allow-list in CI (`deny.toml`) and fails the build otherwise.
 - `Cargo.lock` is committed, and every build in CI runs with `--locked`: a build cannot silently resolve a
   different set of versions than the one that was reviewed. The lock is written by the
   `.github/workflows/lockfile.yml` job, which regenerates it on a push to any branch and commits the result
-  back to that branch. That is not a convenience: the development environment for this project has no Rust
-  toolchain, so CI is the only writer of this file, and a pull request that adds a dependency would otherwise
-  arrive with a lock that `--locked` rejects.
+  back to that branch. Release builds run in CI; a developer machine is not part of the release path, and a
+  pull request that adds a dependency must not arrive with a lock that `--locked` rejects.
 - Every dependency update is a pull request that records the new binary size and passes the full test suite.
 - CI runs `cargo deny check` (licences, duplicate versions, advisories) and `cargo audit`.
 - Dependencies with a `build.rs` are reviewed manually; none may perform network access or compile C.

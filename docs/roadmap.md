@@ -55,7 +55,8 @@ with the tree is a historical note, not a lie, as long as it says which release 
 **Status (v0.1, kept as history):** implemented. That milestone shipped with 41 unit and 21 integration
 tests, a clean clippy run with `-D warnings`, and an 832 KiB static musl binary. The numbers describe v0.1,
 not the current tree: the suite now spans unit, integration and packaging tests, whose counts depend on
-feature set and target ([testing](testing.md)); the binary is 1024 KiB ([size budget](size-budget.md#1-budget)). The
+feature set and target ([testing](testing.md)); the current binary is measured by CI against the 1,082,208-byte
+ceiling ([size budget](size-budget.md#1-budget)). The
 remaining-work list of that milestone — committing `Cargo.lock`, publishing artifacts, filling the benchmark
 rows — was closed before v0.2.
 
@@ -207,7 +208,7 @@ Nothing here changes a byte of output:
   `--no-progress`, `NO_COLOR`, `CLICOLOR` and `CLICOLOR_FORCE` honoured ([cli §10](cli.md#10-colour-and-progress));
 - clustered short flags (`-rq`) and attached values (`-j4`), a usage line on usage errors, and a closed
   stdout pipe that exits quietly instead of aborting ([cli §11](cli.md#11-conformance-with-cli-conventions));
-- the FLAC **contract**: [guarantees §4.9](guarantees.md#49-flac--frame-re-encoding-79-non-default-opt-in); the opt-in handler is an unreleased #84 follow-up
+- the FLAC **contract**: [guarantees §4.9](guarantees.md#49-flac--frame-re-encoding-79-non-default-opt-in); the opt-in handler shipped in v0.15.0
   and the [audit](flac-audit.md) behind it.
 
 ### v0.9 — zlib, and the end of the format queue — **implemented**
@@ -216,7 +217,7 @@ Nothing here changes a byte of output:
   Adler-32 verbatim ([guarantees §4.10](guarantees.md#410-zlib-rfc-1950--v09)). No new dependency — `flate2`
   was already there, and the Adler-32 is twelve lines of arithmetic.
 - **Raw DEFLATE is refused**, not deferred: a bare DEFLATE stream has no signature, so recognising one would
-  mean guessing ([formats §5](formats.md#5-refused-formats)).
+  mean guessing ([formats §5](formats.md#5-refused-formats-and-candidates)).
 - **FLAC is refused after measurement** ([flac-audit §7](flac-audit.md#7-decision-refused-and-the-measurement-behind-it)):
   0.4 % on musical material, 0 % on files already written at `flac -8`, for ~150–300 KiB of binary.
 
@@ -280,8 +281,8 @@ The tag was cut from `main` after those tests failed before the fix and passed a
   `T-APNG-05` needed a frame-sequence check that did not exist, and `T-NEST-04` was deleted because the budget
   it described does not exist.
 - **`T-FS-11` … `T-FS-16`** (#35): a FIFO, a device node, a full disk, a symlink cycle, a read-only directory
-  and a 70-level tree. The cycle test disproved a sentence in `cli.md` on its first run: what stops a cycle is
-  the kernel's `ELOOP`, not the 64-level guard.
+  and a 70-level tree. The cycle test disproved an earlier `cli.md` sentence: that release relied on the
+  kernel's `ELOOP`; the current traversal also deduplicates visited directory identities (`src/detect.rs`).
 
 ### v0.13 — bytes, a line, and a second opinion — **implemented**
 
@@ -303,7 +304,7 @@ The six issues 0.12 opened against itself, and the first release since v0.1 that
   **This paragraph records the v0.13 decision, not the current policy.** The dependency-specific `opt-level =
   "s"` build measured 1 082 208 bytes, 32 768 over the then-current 1 049 440-byte limit; the owner later
   explicitly superseded that old size condition in #82. The v0.13 rationale and measurements remain history,
-  while the unreleased #82 status below records the authorized default and its unchanged new ceiling.
+  while the #82 status below records the authorized default and its unchanged new ceiling.
 - **The check that lives in CI** (#54): Pillow, stdlib `zlib` and `zipfile` compare every accepted candidate
   with its original, at the strongest level each offers, and a self-test mutates one candidate per run to
   prove the gate can fail ([testing §3](testing.md#the-third-party-decoder-job)). It found a defect on its
@@ -328,11 +329,10 @@ The tag is cut from `main` only after each test fails before its fix and passes 
   the current differences, unavailable Zopfli cells and supplemental samples remain disclosed. This release
   does not claim full FITS or PDF admission.
 
-### v0.15 — baseline JPEG and evidence-bounded opt-in formats
+### v0.15 — baseline JPEG and evidence-bounded opt-in formats — **implemented**
 
-The #84 implementation and reviewed measurements form the v0.15.0 release scope. The #57/#59/#79 results below
-are bound to reviewed source SHA `ce31ac81b968f8d9e727ea6a5d4fc43c5abb2a60`; they are not test or full/bundle
-evidence for the later release-candidate SHA. Final release-gate evidence must be read from the exact-SHA bundle.
+The #84 implementation and reviewed measurements form the v0.15.0 release scope. The table records the v0.15
+review snapshot at `ce31ac81`; later exact-head reruns at `5967e318` are linked from [formats §2](formats.md#2-format-matrix).
 
 | Issue | v0.15.0 scope / disposition | Evidence and limits |
 | --- | --- | --- |
@@ -344,7 +344,19 @@ evidence for the later release-candidate SHA. Final release-gate evidence must b
 | #59 — FITS measurement | Corrected reader mode; threshold **applied only for opt-in `--fits-tile`** | The `ce31ac81b968f8d9e727ea6a5d4fc43c5abb2a60` 0/14 result is a historical padded-comparator outcome, not the current candidate-content verdict. At exact SHA `c69d25e377215031dee2f2245afc967604423ae9`, the fixed 14/14 reference candidates passed; the unchanged rule is applied for opt-in `--fits-tile` only. Full FITS admission remains open; the ROSAT permission/no-payload boundary is unchanged. See [c69 exact-head report](https://github.com/RUdolf1517/tzim/pull/91#issuecomment-6545587417) and [FITS audit §15](fits-audit.md#15-current-exact-sha-rerun-at-c69d25e). |
 | #78 — full-scope HEASARC evidence | Exact final-SHA full-scope run with bundle is a release gate | Its requested and checked-out identities and raw per-file evidence must be reviewed from that release candidate's run. Passing a fixed sample or this gate does not establish full FITS admission. |
 
-### Separate follow-ups and measurement limits
+### v0.16 — capabilities, packaging and reliability — **implemented**
+
+No format admission changed. FLAC, PDF and FITS remain non-default.
+
+- **v0.16.0:** `--capabilities` and JSON result schema 2; Windows x64 per-user installer and local winget manifests.
+- **v0.16.1:** STORE-only ZIP fast path; single-pass paired zlib verification; pinned installer fallback; exit-code
+  precedence; bounded Windows replacement retry.
+- **v0.16.2:** documentation, lockfile and ZIP measurement fixes.
+- **v0.16.3:** progress ETA smoothing; TIFF/FITS decompression caps; TIFF geometry checks; PNG buffer reuse.
+
+See [CHANGELOG](../CHANGELOG.md) and [releases](releases.md).
+
+### Separate follow-ups, candidates and measurement limits
 
 The v0.15.0 format implementations remain bounded subsets, not full-format admissions or universal stability claims.
 FITS stays out of the default feature set and requires both `--features fits` and `--fits-tile`; FLAC and PDF stay
@@ -353,12 +365,14 @@ is the supported sequential subset only; progressive JPEG is not claimed.
 
 | Candidate | State | Why / remaining boundary |
 | --- | --- | --- |
-| FLAC | Non-default opt-in #79 implementation; broader admission remains open | The fixed 43-row sample at reviewed SHA `ce31ac81b968f8d9e727ea6a5d4fc43c5abb2a60` optimized 23 rows and saved 744,570 bytes; all 23 passed external tools, PCM comparison and STREAMINFO-MD5. Sample evidence only; see [measurement status](measurement-status.md). |
-| WOFF2 | Refused | Brotli re-encoding cannot be verified without the encoder itself. |
-| FITS full-admission follow-up | Open; outside the v0.15.0 opt-in release | The handler remains behind the non-default `fits` feature and `--fits-tile`. The a1 default-checksum `funpack` result is superseded as an instrument outcome, not evidence of 14 content failures. The corrected #59 path uses `funpack -C` and an external integer-only positive control through the same literal-header/storage-array comparison; structured mismatches are retained. Four TESS checksum warnings keep the threshold not applied. Do not repair inputs or claim acceptance from the Tier-2 median. See [FITS audit §12](fits-audit.md#12-corrected-59-reader-mode-protocol); §11 preserves the historical report. |
-| DICOM | Audited, under measurement | The 5,189-entry dictionary is needed by one of three tiers. The cheap tier recompresses a dataset already using raw DEFLATE (no checksum); the thresholds are fixed in advance in [DICOM audit §8](dicom-audit.md#8-the-measurement-and-the-rule-fixed-in-advance). |
-| PDF | Non-default #80 implementation; #57 fixed sample refused under its original rule | The historical 2,208-file audit is unchanged. The exact 21-output #57 result is a refusal; #80 remains separate, opt-in and does not repack ([guarantees §4.11](guarantees.md#411-pdf--flatedecode-recompression-80-non-default-opt-in), [PDF audit §13](pdf-audit.md#13-pr-84-exact-head-57-rerun-at-5967e31)). |
-| WebP, AVIF, HEIC, JXL, MP4, MP3, xz/zstd/7z, GIF | Refused | [formats §5](formats.md#5-refused-formats). |
+| FLAC | Non-default opt-in #79 implementation; broader admission remains open | The fixed 43-row sample at reviewed SHA `ce31ac81b968f8d9e727ea6a5d4fc43c5abb2a60` optimized 23 rows and saved 744,570 bytes; all 23 passed external tools, PCM comparison and STREAMINFO-MD5. Feature-only build: 836,384 B. Sample evidence only; see [measurement status](measurement-status.md). |
+| WOFF2 | Refused | No pure-Rust encoder; the format is Brotli plus a glyph transform, and the gain is small. |
+| FITS full-admission follow-up | Open; outside the v0.15.0 opt-in release | The handler remains behind the non-default `fits` feature and `--fits-tile`; the feature costs +36 KiB. The corrected #59 path uses `funpack -C` and an external integer-only positive control; structured mismatches are retained. Full admission is not claimed. See [FITS audit §12](fits-audit.md#12-corrected-59-reader-mode-protocol). |
+| DICOM | Audited; contract written; measurement not run | The 5,189-entry dictionary is needed by one of three tiers. The cheap tier recompresses a dataset already using raw DEFLATE (no checksum); the thresholds are fixed in advance in [DICOM audit §8](dicom-audit.md#8-the-measurement-and-the-rule-fixed-in-advance). |
+| PDF | Non-default #80 implementation; #57 fixed sample refused under its original rule | The exact 21-output #57 result is a refusal; #80 remains separate, opt-in and does not repack. Feature-only build: 742,176 B ([guarantees §4.11](guarantees.md#411-pdf--flatedecode-recompression-80-non-default-opt-in), [PDF audit §13](pdf-audit.md#13-pr-84-exact-head-57-rerun-at-5967e31)). |
+| Zstandard | Candidate #1 | Pure-Rust `mzstd`/`ruzstd` exist, but `mzstd` needs Rust 1.89 and size/gain are unmeasured; see [formats §5.2](formats.md#52-candidates-under-evaluation). |
+| WebP lossless, xz, bzip2, LZ4, WOFF1, GIF | Candidates; measure first | [formats §5.2](formats.md#52-candidates-under-evaluation). |
+| AVIF, HEIC, JXL, MP4, MP3, 7z, RAR, Brotli | Refused | [formats §5.1](formats.md#51-refused). |
 | Raw DEFLATE | Refused | No signature: recognition would be a guess. |
 
 The separate `measure-repro` comparison remains a disclosed failure: published and measured corpus/PDF figures differ,

@@ -38,7 +38,7 @@ Files and directories may be mixed in one invocation, in any order, with duplica
 | symlink given directly as an argument | skipped with a message (same rule) |
 | non-existent path | reported as a failed argument; other paths are still processed |
 | FIFO, socket, device | skipped with a message |
-| empty file | skipped as unsupported (no signature) |
+| empty file | reported as `unsupported` (no signature) |
 
 Directories themselves are never modified, renamed or deleted. Tzim touches files only.
 
@@ -101,7 +101,7 @@ reproducible and diffable.
 | `--max-ratio <N>` | `1000` | refuse archives whose compression ratio exceeds N:1 |
 | `--memory-budget <BYTES>` | derived from the ceilings: `6 × --max-size + 8 × --max-pixels + 4 × --max-uncompressed + 128 MiB` | skip a file whose worst-case cost would exceed this; charged before the file is read, so a file that cannot fit is a line of output instead of the OOM killer. The budget is **per file**, so `--jobs` files can be charged at once: compare `--jobs × --memory-budget` with the memory the machine has — see [safety §7.1](safety.md#71-memory--an-enforced-budget) |
 | `--formats <LIST>` | all handlers enabled by this build's default policy (baseline JPEG when `jpeg-v1` is compiled; FITS still needs `--fits-tile`) | only process the named formats (`png`, `gzip`, `zip`, `ico`, `jpeg`, `tiff`, `zlib`, `fits`, `flac`, `pdf` when compiled); it is an allowlist, so `--formats png` excludes JPEG even in the default build |
-| `--fits-tile` | off | FITS: rewrite an uncompressed image HDU as a tile-compressed binary table (`GZIP_1` for integers, `GZIP_2` for floats, quantisation off, one tile per row, every other HDU copied verbatim). In an interactive single-file TTY run, the candidate is fully verified before a default-No confirmation; elsewhere this flag is the explicit non-interactive opt-in. The handler is compiled in only with the `fits` cargo feature, so a `default` build answers `unsupported` — see §4.12 of [guarantees](guarantees.md) |
+| `--fits-tile` | off | FITS: rewrite an uncompressed image HDU as a tile-compressed binary table (`GZIP_1` for integers, `GZIP_2` for floats, quantisation off, one tile per row, every other HDU copied verbatim). In an interactive single-file TTY run, the candidate is fully verified before a default-No confirmation; elsewhere this flag is the explicit non-interactive opt-in. The handler is compiled in only with the `fits` cargo feature, so a `default` build reports `skipped` with `this build has no fits handler` — see §4.12 of [guarantees](guarantees.md) |
 | `--strip-metadata` | off | remove a fixed list of embedded metadata (text, comments, timestamps, Exif); not lossless — see [guarantees §2.7](guarantees.md#27-g4--metadata-removed-on-request) |
 | `--nested` | off | also optimize supported files stored inside archives |
 | `--max-depth <N>` | `3` | how deep `--nested` may recurse (`0` is rejected) |
@@ -170,8 +170,8 @@ and they are never interchangeable:
 
 | Word | Meaning | Exit |
 | --- | --- | --- |
-| `unsupported` | there is no handler for this content at all — a text file, a format this build does not carry, or a handler that proved the signature a coincidence (a zlib header, see below) | `0` |
-| `skipped` | a handler exists, and the run declines: `--formats` does not enable it, a policy refused the input (a signed archive, ZIP64, a progressive JPEG), or a limit was reached | `0` |
+| `unsupported` | there is no handler for this content at all — a text file, or a handler that proved the signature a coincidence (a zlib header, see below) | `0` |
+| `skipped` | a handler exists, and the run declines: the build does not carry it (`this build has no <format> handler`), `--formats` does not enable it, a policy refused the input (a signed archive, ZIP64, a progressive JPEG), or a limit was reached | `0` |
 | `failed` | the content claims to be a supported format and is corrupt, or the filesystem refused the operation | `1` |
 
 So `--formats gzip` over a directory of PNGs reports every PNG as `skipped: PNG is not enabled for this
@@ -603,4 +603,4 @@ different directions.
 | **`--jobs 0` is rejected** rather than meaning "choose for me". | Zero means "decide for me" only if it is documented as such; an explicit number, including `1`, is unambiguous. |
 | **No `--progress=always`.** | The only reason to want progress in a pipe is to read it later, and what is worth reading later is the summary. |
 | **`tzim` with no arguments prints the usage error, not the help.** | A missing path is a mistake, not a request for documentation; the error carries the usage line and the hint. |
-| **No shell completions or man page are shipped.** | They are another surface to keep in step with the flags; `--help` is generated from no source and cannot drift. If they are added, they will be generated from the parser in the same commit. |
+| **Shell completions and a man page are shipped.** | The packages install `man tzim` and bash, zsh and fish completions; `tests/packaging.rs` fails when `--help` and those files drift apart. |
