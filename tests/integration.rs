@@ -875,6 +875,137 @@ fn t_fs_16_a_tree_deeper_than_sixty_four_levels_is_refused() {
     );
 }
 
+/// T-FS-20. If the file is replaced while it is being processed, the run must
+/// abort instead of overwriting the new contents. The candidate is created
+/// after the snapshot and before the input is read, so seeing it is the
+/// synchronisation point: the atomic rename below lands after the snapshot no
+/// matter which side of the read the process is on. Both fixtures are valid
+/// PNGs, so either read reaches the pre-rename check rather than a parse error.
+#[cfg(unix)]
+#[test]
+fn t_fs_20_a_file_changed_mid_run_is_failed_and_the_replacement_survives() {
+    use std::process::{Command, Stdio};
+    use std::time::Duration;
+
+    let ws = Workspace::new("changed-mid-run");
+    let original = build_png(&PngSpec {
+        width: 1024,
+        height: 1024,
+        level: 1,
+        ..Default::default()
+    });
+    let path = ws.write("photo.png", &original);
+    let replacement = build_png(&PngSpec {
+        width: 96,
+        height: 96,
+        level: 1,
+        ..Default::default()
+    });
+    let replacement_path = ws.write("replacement.png", &replacement);
+
+    let mut child = Command::new(env!("CARGO_BIN_EXE_tzim"))
+        .arg("photo.png")
+        .current_dir(&ws.path)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn tzim");
+
+    if wait_for_temp_file(&ws.path, Duration::from_secs(10)).is_none() {
+        let _ = child.kill();
+        let _ = child.wait();
+        panic!("tzim did not create a candidate within ten seconds");
+    }
+
+    // `rename` is atomic on Unix: the process either keeps the old inode open
+    // for its read or opens the complete replacement, never a partial file.
+    std::fs::rename(&replacement_path, &path).expect("replace the original atomically");
+
+    let output = child.wait_with_output().expect("wait for tzim");
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(
+        output.status.code(),
+        Some(1),
+        "stdout={stdout} stderr={stderr}"
+    );
+    assert!(stdout.contains("failed"), "{stdout}");
+    assert!(
+        stdout.contains("changed while it was being processed"),
+        "the failure must name the race: {stdout}"
+    );
+    assert_eq!(
+        std::fs::read(&path).unwrap(),
+        replacement,
+        "the bytes written during the run must survive"
+    );
+    assert!(
+        temp_files(&ws.path).is_empty(),
+        "an aborted run must remove its candidate"
+    );
+}
+
+/// T-FS-21. SIGKILL cannot run the guard, so an uncommitted candidate may
+/// remain. The original must still be byte-identical: the temporary file is a
+/// new object in the same directory, and the rename never happened.
+#[cfg(unix)]
+#[test]
+fn t_fs_21_sigkill_leaves_the_original_intact_and_may_leave_only_a_candidate() {
+    use std::os::unix::process::ExitStatusExt;
+    use std::process::{Command, Stdio};
+    use std::time::Duration;
+
+    let ws = Workspace::new("sigkill");
+    let original = build_png(&PngSpec {
+        width: 1024,
+        height: 1024,
+        level: 1,
+        ..Default::default()
+    });
+    let path = ws.write("photo.png", &original);
+
+    let mut child = Command::new(env!("CARGO_BIN_EXE_tzim"))
+        .arg("photo.png")
+        .current_dir(&ws.path)
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .expect("spawn tzim");
+
+    let candidate = match wait_for_temp_file(&ws.path, Duration::from_secs(10)) {
+        Some(path) => path,
+        None => {
+            let _ = child.kill();
+            let _ = child.wait();
+            panic!("tzim did not create a candidate within ten seconds");
+        }
+    };
+
+    child.kill().expect("send SIGKILL");
+    let status = child.wait().expect("wait for tzim");
+    assert_eq!(
+        status.signal(),
+        Some(9),
+        "the child must die from SIGKILL, not exit normally: {status:?}"
+    );
+
+    assert_eq!(
+        std::fs::read(&path).unwrap(),
+        original,
+        "SIGKILL must leave the original byte-identical"
+    );
+    assert!(
+        candidate.exists(),
+        "the killed process cannot remove its uncommitted candidate"
+    );
+    let leftovers = temp_files(&ws.path);
+    assert_eq!(
+        leftovers,
+        vec![candidate],
+        "the only file left behind must be the candidate"
+    );
+}
+
 #[test]
 fn symlinks_are_not_followed_by_default() {
     #[cfg(unix)]
