@@ -20,7 +20,7 @@ These hold for every format and are tested as properties, not as anecdotes.
 | I2 | A candidate is only used if smaller, except equal-size metadata removal when requested | larger candidates are rejected; `equal_size_is_accepted_only_when_stripping` pins the shared size rule, and format tests cover requested metadata removal |
 | I3 | No metadata is removed | per-format inventory comparison, including unknown/private chunks and extra fields |
 | I4 | No lossy or converting transformation exists in the codebase | review gate; no such handler may exist, so there is nothing to test |
-| I5 | Concurrent modification aborts the operation | **no test.** The `(device, inode, length, mtime)` re-check in `replace.rs` is exercised only by its unit test `snapshot_roundtrip_detects_changes`; nothing modifies a file mid-run |
+| I5 | Concurrent modification aborts the operation | `t_fs_20_a_file_changed_mid_run_is_failed_and_the_replacement_survives` replaces the file atomically after the candidate appears; the run is `failed`, the replacement bytes survive and the candidate is removed. `snapshot_roundtrip_detects_changes` still pins the `(device, inode, length, mtime)` predicate itself. The end-to-end test is Unix-only because the fixture needs an atomic `rename` |
 | I6 | The release-default JPEG V1 candidate is checked by an independent decoder | `independent_oracle_rejects_a_symmetric_huffman_mapping_negative_control` uses a DHT-symbol permutation whose same-reader/writer model agrees on coefficients but the independent decoder sees a different pixel image; it runs in default and all-features CI |
 | I7 | Replacement is atomic where the platform allows | `guard_removes_uncommitted_file` shows the guard deletes an uncommitted candidate; injected post-rename directory-sync failures preserve the successful outcome, but no test kills a run between `fsync` and `rename` |
 | I8 | Unparseable input is refused, never repaired | targeted tests per format — `corrupt_png_is_refused_and_left_untouched`, `truncated_zip_is_refused`, `corrupt_entry_crc_is_refused`, `jpeg_truncated_file_fails_and_is_untouched`, `tiff_truncated_file_fails_and_is_untouched`, `a_corrupt_adler32_is_refused_and_the_file_is_untouched` — not a corpus |
@@ -228,6 +228,8 @@ the "not covered" table in §3 and in issue #35, not here.
 | `T-FS-17` | A commit error injected after verification but before rename leaves the original byte-identical, with `after == before`, `saved == 0`, and guarantee `byte_identical` | `commit_failure_keeps_original_size_and_byte_identical_outcome` |
 | `T-FS-18` | The Windows rename retry policy accepts raw error 32 and retries error 5 only when a DELETE-access probe proves a conflicting share mode; it makes at most two retries and ignores ordinary permission failures. A real read handle that denies DELETE is released during backoff, and rename then succeeds | `raw_error_32_is_the_unconditional_sharing_violation_code`, `sharing_violation_gets_at_most_two_retries`, `access_denied_is_not_retried`, `access_denied_is_not_retried_without_delete_share_evidence`, `windows_real_sharing_violation_retries_after_the_handle_is_released` |
 | `T-FS-19` | Injected parent-directory open/sync errors after rename produce exactly one stderr warning while the replacement succeeds | `post_rename_directory_sync_failures_warn_once_and_keep_success` |
+| `T-FS-20` | A file replaced on disk after the snapshot is `failed`; the bytes written during the run survive and the candidate is removed. Unix only: the fixture uses an atomic `rename`, so the process can never read a partial file | `t_fs_20_a_file_changed_mid_run_is_failed_and_the_replacement_survives` |
+| `T-FS-21` | `SIGKILL` during processing leaves the original byte-identical; the uncommitted `.tzim-*.tmp` may remain because the guard cannot run | `t_fs_21_sigkill_leaves_the_original_intact_and_may_leave_only_a_candidate` |
 
 ### `--strip-metadata`
 
@@ -338,7 +340,7 @@ handler may well support it, but nothing in this repository proves it does.
 
 ### Filesystem and environment tests
 
-The user-facing filesystem cases below are integration tests that check the real binary and original file. The final three rows are focused unit tests with injected errors; they establish the commit/retry/warning policy, not an end-to-end OS failure for every filesystem.
+The user-facing filesystem cases below are integration tests that check the real binary and original file. `T-FS-17` … `T-FS-19` are focused unit tests with injected errors; they establish the commit/retry/warning policy, not an end-to-end OS failure for every filesystem.
 
 | Scenario | Expected | Test |
 | --- | --- | --- |
@@ -358,14 +360,12 @@ they are tracked as work in issue #35, not silently assumed:
 
 | Scenario | Why it matters |
 | --- | --- |
-| file modified during processing | `failed`, original intact (the I5 path) |
-| `SIGKILL` during processing | original intact; a `.tzim-*.tmp` may remain |
-| empty file, 1-byte file | `unsupported` |
+| empty file, 1-byte file | `unsupported` in the integration suite; `empty_file_is_unsupported` covers the unit path |
 
 The rows that left this table in 0.12.1 are `T-FS-11` … `T-FS-16` above: a FIFO, a device node, a full disk
-(behind an env var), a symlink cycle, a read-only directory and a 70-level tree. Each one was also the reason
-its row was listed here, so the list is now the three scenarios that need a signal or a clock, not a
-filesystem.
+(behind an env var), a symlink cycle, a read-only directory and a 70-level tree. `T-FS-20` and `T-FS-21` then
+covered the two signal/clock scenarios this table used to hold: a file changed mid-run and `SIGKILL`. The
+remaining row is the empty/1-byte integration case, not a filesystem failure mode.
 
 ### Failure injection
 

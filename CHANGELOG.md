@@ -29,6 +29,14 @@ Planned releases are described in [docs/roadmap.md](docs/roadmap.md); the packag
   configuration rather than a binary to ship. README, CONTRIBUTING and the formats, CLI, dependencies,
   releases and size-budget pages now point to it instead of naming a feature without the command.
 
+### Tests
+
+- End-to-end tests for the two failure modes [safety](docs/safety.md) listed as untested: a file replaced on
+  disk while it is being processed (`T-FS-20`) and `SIGKILL` during processing (`T-FS-21`). Both assert that
+  the original is never damaged; the `SIGKILL` case documents that an uncommitted `.tzim-*.tmp` may remain
+  because the guard cannot run. The existing full-disk test (`T-FS-13`) is now named in the failure table as
+  well.
+
 ## [0.16.3] - 2026-11-18
 
 ### Fixed

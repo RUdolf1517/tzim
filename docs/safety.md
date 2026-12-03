@@ -59,9 +59,11 @@ No step truncates, edits or rewrites the original in place. There is no point in
 original is partially written.
 
 Which of these steps a test actually pins is stated in [testing §2](testing.md#2-traceability), under the
-`T-FS-*` ids: steps 1, 3, 4, 10, 11 and 13 for the cases that exist, and the ones that do not — FIFO, socket,
-device, hard link, disk full, `SIGKILL`, a file changed mid-run, a symlink loop — are listed there as
-untested. The contract in this section is not narrowed by that list; the evidence behind it is.
+`T-FS-*` ids: the filesystem cases (symlink, hard link, FIFO, socket, device, symlink loop, read-only
+directory, full disk), the mid-run change (step 13, `T-FS-20`) and `SIGKILL` (`T-FS-21`) have tests. The
+remaining untested behaviours are `SIGINT`/`SIGTERM`, a panic, and a crash exactly between `fsync` and
+`rename`; in those cases an uncommitted candidate may remain. The contract in this section is not narrowed by
+that list; the evidence behind it is.
 
 ---
 
@@ -143,17 +145,17 @@ one is the intended behaviour and is not yet exercised.
 | Malformed file of a supported format | refused, nothing written | `failed` (`parse`) | `1` | — |
 | Limit exceeded (size, pixels, ratio) | skipped, nothing written | `skipped` | `0` | — |
 | Candidate cannot be created (permissions, read-only directory) | error | `failed` (`io`) | `1` | — |
-| Disk full while writing the candidate | temporary file removed | `failed` (`io`) | `1` | — |
+| Disk full while writing the candidate | temporary file removed | `failed` (`io`) | `1` | `t_fs_13_a_full_disk_is_a_failure_with_nothing_left_behind` |
 | Verification fails | run aborts immediately | `failed` (`verify`) | `4` | — |
 | Replacement fails after successful verification but before rename | temporary file removed; original intact; `after == before`, `saved == 0`, guarantee `byte_identical` | `failed` (`io`) | `1` | `commit_failure_keeps_original_size_and_byte_identical_outcome` |
 | Candidate is not smaller | temporary file removed | `already_optimal` | `0` | `already_optimal_zip_is_left_alone` |
-| Original changed during processing | operation aborted | `failed` (`internal`/`io`) | `1` | — (`snapshot_roundtrip_detects_changes` covers the predicate, not the race) |
+| Original changed during processing | operation aborted | `failed` (`internal`/`io`) | `1` | `t_fs_20_a_file_changed_mid_run_is_failed_and_the_replacement_survives` |
 | `fsync` of the candidate fails | temporary file removed, nothing replaced | `failed` (`io`) | `1` | — |
 | `rename` fails | temporary file removed; Windows retries only proven sharing conflicts: raw error 32 directly, raw error 5 only if a separate DELETE-access probe returns 32; at most two retries; ordinary permission errors are not retried | `failed` (`io`) | `1` | `sharing_violation_gets_at_most_two_retries`, `access_denied_is_not_retried`, `access_denied_is_not_retried_without_delete_share_evidence` |
 | Parent-directory open or `fsync` fails after a successful rename | exactly one warning on stderr; JSON stdout is unchanged | `optimized` | `0` | `post_rename_directory_sync_failures_warn_once_and_keep_success` |
 | `SIGINT` / `SIGTERM` | process ends, temporary file may remain | — | `130` / `143` | — |
 | Panic (`panic = "abort"`) | process aborts, temporary file may remain | — | `134` on Unix | — |
-| `SIGKILL` | temporary file may remain | — | `137` | — |
+| `SIGKILL` | temporary file may remain | — | `137` | `t_fs_21_sigkill_leaves_the_original_intact_and_may_leave_only_a_candidate` |
 
 A verification failure is never retried, downgraded or ignored: it means a contract was violated, which is a
 bug in Tzim.

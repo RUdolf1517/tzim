@@ -7,6 +7,7 @@
 
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
 
 pub const PNG_SIGNATURE: [u8; 8] = [0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a];
 
@@ -332,6 +333,43 @@ pub fn json_file_records(stdout: &str) -> usize {
         .lines()
         .filter(|l| l.contains("\"type\":\"file\""))
         .count()
+}
+
+/// Candidate files a running process has created and not committed yet.
+///
+/// The name format is pinned by `replace::TempFile::create`:
+/// `.tzim-<pid>-<nanoseconds>-<attempt>.tmp`.
+pub fn temp_files(dir: &Path) -> Vec<PathBuf> {
+    let mut files: Vec<PathBuf> = std::fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .filter_map(|entry| entry.ok())
+        .map(|entry| entry.path())
+        .filter(|path| {
+            path.file_name()
+                .and_then(|name| name.to_str())
+                .is_some_and(|name| name.starts_with(".tzim-"))
+        })
+        .collect();
+    files.sort();
+    files
+}
+
+/// Waits for the binary to create its candidate, polling until `timeout`.
+///
+/// Seeing the file means the pipeline has already taken its snapshot: the
+/// candidate is created after `symlink_metadata` and before the input is read.
+pub fn wait_for_temp_file(dir: &Path, timeout: Duration) -> Option<PathBuf> {
+    let deadline = Instant::now() + timeout;
+    loop {
+        if let Some(path) = temp_files(dir).into_iter().next() {
+            return Some(path);
+        }
+        if Instant::now() >= deadline {
+            return None;
+        }
+        std::thread::sleep(Duration::from_millis(1));
+    }
 }
 
 // ---------------------------------------------------------------------------
