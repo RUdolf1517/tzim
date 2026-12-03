@@ -224,5 +224,5 @@ The queue that remains:
 | Candidate | State | Why |
 | --- | --- | --- |
 | zlib / raw DEFLATE | **zlib implemented in v0.9**, raw DEFLATE refused | the zlib container has a signature and a checksum; raw DEFLATE has neither, so it cannot be detected without guessing |
-| WOFF2 | struck | Brotli re-encoding cannot be verified without the encoder itself |
+| WOFF2 | struck | no pure-Rust encoder; Brotli plus a glyph transform, and the gain is small |
 | PDF | struck | no verifiable object-level comparison without a renderer |

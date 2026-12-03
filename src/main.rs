@@ -202,9 +202,14 @@ fn print_info(out: &mut dyn Write) -> io::Result<()> {
 fn print_check_deps(out: &mut dyn Write) -> io::Result<()> {
     writeln!(out, "tzim needs no external programs at run time.")?;
     writeln!(out)?;
+    let linkage = if cfg!(all(target_os = "linux", target_env = "musl")) {
+        "static musl, no C library"
+    } else {
+        "OS runtime only"
+    };
     writeln!(
         out,
-        "  binary     static, no C library, no shell-outs, no network"
+        "  binary     {linkage}, no external codecs, no shell-outs, no network"
     )?;
     writeln!(out, "  formats    {}", format_names())?;
     writeln!(

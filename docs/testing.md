@@ -38,7 +38,8 @@ used in review; a format is not done until every row has a test that passes in C
 row names it. A row whose assertion has **no** test says so in the row itself rather than looking covered: the
 table is evidence, not a plan.
 
-Every row now names a test. The nine rows that said nothing in 0.11.0 were closed in two passes: six in
+Every traceability row names at least one test unless the row says otherwise. The nine rows that said
+nothing in 0.11.0 were closed in two passes: six in
 0.12.0 — `--zopfli` never worse than the default (`T-PNG-09`), gzip `FCOMMENT` (`T-GZ-01`) and `FHCRC`
 (`T-GZ-02`), ZIP unknown methods and multi-disk archives (`T-ZIP-09`), `--max-uncompressed` (`T-ZIP-12`) and a
 directory that runs past the end of an ICO (`T-ICO-04`) — and three in 0.12.1: an interlaced PNG
@@ -198,8 +199,9 @@ contract names, and requires `Err`:
 
 Each corruption is chosen so that the other checks in the same function cannot see it — that is the point of
 the file. Two rules are therefore **not** covered, and the reason is in the module comment: the APNG `fdAT`
-sequence check (the `png` crate refuses a broken sequence first) and the JPEG coefficient comparison (a
-corrupted entropy stream usually fails to parse, so the test would pass for the wrong reason).
+sequence check (the handler's own `check_frame_sequence` refuses a broken sequence first) and the JPEG
+coefficient comparison (a corrupted entropy stream usually fails to parse, so the test would pass for the
+wrong reason).
 
 ### Filesystem, replacement and idempotence
 
@@ -284,7 +286,7 @@ observable result.
   PNG with and without dimensions in the header, a lying `IHDR` clamped by `--max-pixels`, a JPEG, a TIFF,
   FITS, PDF, FLAC, a ZIP charged its decompression ceiling, gzip charged nothing, and a `u64::MAX` length
   that must not overflow. `derived_memory_budget` is asserted to admit every format at the limits it is
-  derived from: `6 × max_size + 8 × max_pixels + max_uncompressed + 128 MiB`; the fixed PDF parser reserve is asserted along with both PDF and FLAC format charges.
+  derived from: `6 × max_size + 8 × max_pixels + 4 × max_uncompressed + 128 MiB`; the fixed PDF parser reserve is asserted along with both PDF and FLAC format charges.
 - The probe (`src/detect.rs`): a PNG's dimensions are read from the header the detector already loads, and
   everything else — a JPEG, a truncated `IHDR`, an empty file — reports `pixels: None` rather than a guess.
 
@@ -361,11 +363,14 @@ they are tracked as work in issue #35, not silently assumed:
 | Scenario | Why it matters |
 | --- | --- |
 | empty file, 1-byte file | `unsupported` in the integration suite; `empty_file_is_unsupported` covers the unit path |
+| `SIGINT` / `SIGTERM` | a signal between `fsync` and `rename` can leave the replacement done but the directory entry unsynced; no test sends either signal |
+| panic during processing | `panic = "abort"` and no `catch_unwind`; a panic must not damage the original, but no test forces one |
+| crash exactly between `fsync` and `rename` | the window is not injectable without a test hook; `T-FS-20` covers a mid-run replacement, not a crash there |
 
 The rows that left this table in 0.12.1 are `T-FS-11` … `T-FS-16` above: a FIFO, a device node, a full disk
 (behind an env var), a symlink cycle, a read-only directory and a 70-level tree. `T-FS-20` and `T-FS-21` then
 covered the two signal/clock scenarios this table used to hold: a file changed mid-run and `SIGKILL`. The
-remaining row is the empty/1-byte integration case, not a filesystem failure mode.
+remaining rows are the empty/1-byte integration case and the signal/panic/rename-window cases above.
 
 ### Failure injection
 
@@ -506,14 +511,12 @@ knowledge), and the memory budget of §3's whole-file model.
 
 ---
 
----
-
 ## 4. Continuous integration
 
 | Job | Platforms | Contents |
 | --- | --- | --- |
 | `test` | ubuntu-latest, macos-latest, windows-latest | two configurations on every platform: `cargo test --all-features --locked` and the plain `cargo test --locked` a release ships. Until v0.14 the second one was never run anywhere, so the `--info` sentence every published binary prints was a branch no CI run executed ([#68](https://github.com/Rudolf1517/tzim/issues/68)) |
-| `minimal` | ubuntu-latest | `--no-default-features --features png`: every test target must **compile** (`--no-run`), then the library's unit tests, `verification` and `packaging` run. The 65 integration tests that assert what gzip, ZIP, ICO, JPEG, TIFF, zlib or `--zopfli` do cannot hold in a build without those handlers, and they are not filtered out by name — a name filter would silently run fewer tests as the suite grows |
+| `minimal` | ubuntu-latest | `--no-default-features --features png`: every test target must **compile** (`--no-run`), then the library's unit tests, `verification` and `packaging` run. The integration tests that assert what gzip, ZIP, ICO, JPEG, TIFF, zlib or `--zopfli` do cannot hold in a build without those handlers, and they are not filtered out by name — a name filter would silently run fewer tests as the suite grows |
 | `fits oracle (astropy)` | ubuntu-latest | builds with `--features fits` and reads every candidate back with Astropy's own `astropy.io.fits` GZIP_1/GZIP_2 implementation (Python `gzip` plus Astropy's shuffle, not CFITSIO `funpack`): integer arrays compare by bytes and floats by FITS storage bytes, with negative controls. The separate `fits-heasarc` workflow runs CFITSIO `fitsverify`/`funpack -C`; both are external, run-scoped checks rather than decoders embedded in the binary |
 | `msrv` | ubuntu-latest | `cargo build --all-features --locked` on Rust 1.88.0, the floor in `Cargo.toml` |
 | `clippy` | ubuntu-latest | `cargo clippy --all-targets --all-features --locked -- -D warnings` |

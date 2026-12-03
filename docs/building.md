@@ -53,9 +53,10 @@ cargo build --release --locked --features "fits,flac,pdf"
 ```
 
 The binary is `target/release/tzim`. Rust 1.88 or newer is required, as for any other build. No C compiler,
-system codec or runtime library is needed: `flate2` uses `miniz_oxide`, Zopfli is pure Rust, `jpeg-decoder` is
-selected with `platform_independent`, and the FLAC pair is pure Rust as well. `--locked` keeps the build on the
-reviewed `Cargo.lock`; once the crates are fetched, the same command works with `--offline`.
+external codec or separately installed runtime is needed: `flate2` uses `miniz_oxide`, Zopfli is pure Rust,
+`jpeg-decoder` is selected with `platform_independent`, and the FLAC pair is pure Rust as well. `--locked`
+keeps the build on the reviewed `Cargo.lock`; once the crates are fetched, the same command works with
+`--offline`.
 
 For a static Linux binary, add the musl target and the same flags:
 

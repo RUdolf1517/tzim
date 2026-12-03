@@ -63,7 +63,7 @@ value. The exact current feature matrix, binary SHA-256 and size are in the sour
 | --- | --- | --- | --- |
 | `png` | `png` | 750 368 B (732 KiB) | −73 728 |
 | `core` | `png,gzip` | 762 656 B (744 KiB) | −69 632 |
-| `+zip` | `png,gzip,zip` | 799 520 B (780 KiB) | −69 632 |
+| `+zip` | `png,gzip,zip` | 803 616 B (784 KiB) | −65 536 |
 | `images` | `png,gzip,zip,ico` | 811 808 B (792 KiB) | −69 632 |
 | `+jpeg` | `png,gzip,zip,ico,jpeg` | 865 056 B (844 KiB) | −73 728 |
 | **`pre-#82 default`** | `png,gzip,zip,ico,jpeg,tiff,zlib,zopfli` | **979 808 B (956 KiB)** | **−69 632** |
@@ -78,11 +78,10 @@ subtraction: 983 840 − 865 056 = **118 784 bytes** on the lean row, and 1 102 
 full one. `fits` is measured the same way and comes out at **36 864 bytes** (36 KiB) on both:
 1 016 672 − 979 808, and 1 139 552 − 1 102 688.
 
-Two rows moved for a reason that is not a handler: `png,gzip,zip` and `all but fuzz-api` measure 4 096 bytes
-above the figures they carried, because `flate2` 1.1.10 (`miniz_oxide` 0.9 alongside 0.8) is a version further
-along than the run that wrote them. In this pre-#82 measurement, the default was 979 808 bytes. That historical
-figure no longer gates the V1 default; the authorized #82 ceiling is 1 082 208 bytes and final-head CI measures
-it directly.
+One row moved for a reason that is not a handler: `png,gzip,zip` measures 4 096 bytes above the figure it
+carried, because `flate2` 1.1.10 (`miniz_oxide` 0.9 alongside 0.8) is a version further along than the run
+that wrote it. In this pre-#82 measurement, the default was 979 808 bytes. That historical figure no longer
+gates the V1 default; the authorized #82 ceiling is 1 082 208 bytes and final-head CI measures it directly.
 
 **Historical `jpeg-v1` size experiment.** Building that dependency at `opt-level = "s"` moved the lean row
 983 840 → **967 456** and the full row 1 098 592 → **1 082 208**, so the feature's cost fell from 118 784 to
@@ -375,7 +374,7 @@ because a handler change can move the size just as a `Cargo.toml` change can:
 
 1. builds the shipping profile (default features) for `x86_64-unknown-linux-musl`, and fails unless `file`
    reports it as static (`static-pie linked` since the musl target links position-independent);
-2. fails when `stat -c %s` exceeds the `full` budget in §1;
+2. fails when `stat -c %s` exceeds the 1,082,208-byte ceiling in §1;
 3. builds every feature combination in §3 in the same job and prints the table, so a pull request cannot
    claim a size saving without the number;
 4. publishes the whole report as a PR comment.

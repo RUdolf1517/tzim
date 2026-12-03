@@ -3,8 +3,8 @@
 Related: [guarantees](guarantees.md) · [roadmap](roadmap.md) · [size budget](size-budget.md)
 
 Tzim supports a format only when all of the following are true: a contract exists, a verification routine
-exists, a fixture corpus exists, and CI proves the contract holds on that corpus. Until then the format is
-listed as *planned* and is not advertised anywhere else.
+exists, a fixture corpus exists, and CI proves the contract holds on that corpus. Until then it stays out of
+the matrix; candidates are listed in §5.2.
 
 ---
 
@@ -18,11 +18,13 @@ Formats are detected by **content**, never by file name:
 | APNG | PNG signature plus a valid `acTL` chunk before the first IDAT |
 | gzip | `1F 8B` and `CM = 08` |
 | ZIP | `50 4B 03 04` (local header) or `50 4B 05 06` (empty archive) |
+| ICO / CUR | `00 00 01 00` / `00 00 02 00` plus a valid directory |
+| JPEG | `FF D8 FF` followed by a valid marker; the handler validates the frame structure |
+| TIFF | `49 49 2A 00` / `4D 4D 00 2A` (classic) or the BigTIFF variant (`43`); BigTIFF is recognised and refused |
 | zlib | `CM = 8`, `CINFO ≤ 7`, `FDICT = 0`, and the two bytes big-endian divisible by 31 (RFC 1950 §2.2) |
 | FITS | `SIMPLE  =` in the first nine bytes, the value `T`, and a file that is a whole number of 2880-byte records |
 | FLAC | `fLaC` at byte zero |
 | PDF | `%PDF-` within the first 1024 bytes; the handler validates the version, xref and object structure |
-| ICO / CUR | `00 00 01 00` / `00 00 02 00` plus a valid directory |
 
 The extension is used only for two things: the `--include` / `--exclude` filters, and human-readable
 messages. A `.png` that is not a PNG is reported as unsupported and is never modified. A PNG named
@@ -47,15 +49,24 @@ on sizes and counts, so a few magic bytes in a random file cannot cause a large 
 | JPEG (baseline, default) | v0.4 / #82 | implemented | Entropy re-encoding with optimal Huffman tables; exact DCT-coefficient comparison plus independent V1 pixel check; markers preserved | typically 1–3 %, sometimes 0 | high | [§4.7](guarantees.md#47-jpeg--v04-baseline-default) |
 | TIFF | v0.7 | implemented | Deflate strip recompression, or Deflate for uncompressed strips; tags, entry order and byte order untouched | 5–30 % on uncompressed scans; 0–5 % on already-Deflate ones; nothing for LZW or `FillOrder 2` | high | [§4.8](guarantees.md#48-tiff-classic-baseline-strips--v07) |
 | zlib (`.zlib`, `.zz`) | v0.9 | implemented | Recompress the DEFLATE stream; header and Adler-32 preserved byte for byte | 0–10 %, depends on the level that wrote the file | medium | [§4.10](guarantees.md#410-zlib-rfc-1950--v09) |
-| FITS (opt-in) | v0.14 / #59 | implemented in v0.14.0, behind the `fits` feature and `--fits-tile` | An uncompressed image HDU becomes a tile-compressed `BINTABLE` (`ZIMAGE`, `GZIP_1`/`GZIP_2`, quantisation off, one tile per row); every other HDU copied verbatim. A single-file TTY run asks default No after verification; scripted use of the flag remains explicit consent | At exact SHA `c69d25e377215031dee2f2245afc967604423ae9`, fixed run [41215985536](https://github.com/RUdolf1517/tzim/actions/runs/41215985536) passed all 14 strict `funpack -C` reference round trips and 20/20 exact cards-through-END/storage HDU checks; zero card or payload mismatches. `fitsverify -l`: 10 clean passes, 4 inherited-warning passes; positive and negative controls passed. The unchanged #59 threshold was applied for opt-in `--fits-tile`; Tier 1 is empty, and Tzim skipped all 14 rows unchanged. Earlier 0/14 padded-comparator results are historical. Full admission and the ROSAT/no-payload boundary are unchanged | high for the measured reference subset and implemented subset; full admission remains open | [§4.12](guarantees.md#412-fits--tile-compressed-image-hdus-v014-opt-in) · [report](https://github.com/RUdolf1517/tzim/pull/91#issuecomment-6545587417) · [status](measurement-status.md) |
-| FLAC (opt-in) | #79 | **implemented in this unreleased branch behind the non-default `flac` feature; fixed-corpus evidence recorded, full format admission remains separate** | Re-encode supported audio with flacenc; verify exact PCM, STREAMINFO and remapped seekpoints with independent Claxon; metadata is retained unless explicitly stripped | At exact SHA `5967e318951f9c3945f0c256c3095b347483e234`, 23/30 valid rows optimized; all 23 passed external `flac`/`metaflac`, PCM, and STREAMINFO-MD5 checks. Saved 744,570 bytes; whole-corpus and optimized-only denominators are distinguished in [status](measurement-status.md) | high for the measured subset; broader format admission/review remains open | [§4.9](guarantees.md#49-flac--frame-re-encoding-79-non-default-opt-in) |
-| PDF (opt-in) | #57 / #80 | **implemented in this unreleased branch behind the non-default `pdf` feature; #57 threshold applied and refused** | Recompress only smaller eligible FlateDecode streams; preserve object IDs/order, xref semantics, object streams and all non-target bytes; no repacking | At exact SHA `5967e318951f9c3945f0c256c3095b347483e234`, 18/21 fixed outputs were accepted; the original accepted-subset `faithful_pct` median was 0.00034127460376596526%, below the 1% refusal bar. Permitted-qpdf and forbidden-repack distributions are published in [PDF audit §13](pdf-audit.md#13-pr-84-exact-head-57-rerun-at-5967e31); the qpdf/MuPDF checks passed | high for the narrow implementation; the threshold result does not revoke the separate owner-authorized non-default #80 implementation | [§4.11](guarantees.md#411-pdf--flatedecode-recompression-80-non-default-opt-in) |
+| FITS (opt-in) | v0.14 / #59 | implemented, opt-in (`fits` + `--fits-tile`) | Uncompressed image HDU → tile-compressed `BINTABLE` (`GZIP_1`/`GZIP_2`, one tile per row); other HDUs copied verbatim | 14/14 reference `funpack -C` round trips and 20/20 exact HDU checks at `c69d25e`; full admission remains open ([report](https://github.com/RUdolf1517/tzim/pull/91#issuecomment-6545587417) · [status](measurement-status.md)) | high for the measured subset | [§4.12](guarantees.md#412-fits--tile-compressed-image-hdus-v014-opt-in) |
+| FLAC (opt-in) | v0.15 / #79 | implemented, opt-in (`flac`); not full admission | Re-encode supported audio with flacenc; verify exact PCM, STREAMINFO and remapped seekpoints with independent Claxon; metadata retained unless stripped | 23/30 valid rows optimized, 744,570 B saved at `5967e318`; sample only ([status](measurement-status.md)) | high for the measured subset | [§4.9](guarantees.md#49-flac--frame-re-encoding-79-non-default-opt-in) |
+| PDF (opt-in) | v0.15 / #57 / #80 | implemented, opt-in (`pdf`); #57 refused after measurement | Recompress only eligible FlateDecode streams; preserve object IDs/order, xref, object streams and non-target bytes; no repacking | 18/21 fixed outputs accepted; median `faithful_pct` 0.0003413%, below the 1% bar, so #57 was **refused after measurement**; #80 remains a separate opt-in ([audit §13](pdf-audit.md#13-pr-84-exact-head-57-rerun-at-5967e31)) | high for the narrow subset | [§4.11](guarantees.md#411-pdf--flatedecode-recompression-80-non-default-opt-in) |
 
-FITS, FLAC and PDF are present in this repository but are not in the default cargo feature set, so a released
-binary skips them with `this build has no <format> handler`. A build includes a handler only when its feature
-is named: `fits`, `flac` or `pdf`. For FITS, compiling the handler is not consent to transform: `--fits-tile`
-is still required per run. Exact commands, feature-only builds and the `--list-formats` / `--capabilities`
-check are in [building.md](building.md).
+### Implemented, not in the default build
+
+The published binary carries the default feature set. These handlers exist in the repository and are
+candidates for the main build:
+
+| Handler | Feature | Measured cost | Evidence | Blocker |
+| --- | --- | --- | --- | --- |
+| FITS | `fits` + `--fits-tile` | +36 KiB | 14/14 `funpack -C` round trips, 20/20 exact HDUs at `c69d25e` | size; per-run consent; full admission open |
+| FLAC | `flac` | 836,384 B feature-only | 23/30 fixed rows, 744,570 B saved at `5967e318` | narrow corpus; three extra crates |
+| PDF | `pdf` | 742,176 B feature-only | #57 refused after measurement; #80 is bounded | threshold refusal; narrow subset |
+
+A build includes a handler only when its feature is named; FITS also needs `--fits-tile` at run time. Commands,
+feature-only builds and the `--list-formats` / `--capabilities` check are in [building.md](building.md). A binary
+without the feature reports `skipped` with `this build has no <format> handler`.
 
 ### ZIP-based formats covered by the ZIP handler
 
@@ -124,39 +135,50 @@ If any item is missing, the format stays out. There is no "experimental support"
 
 ---
 
-## 5. Refused formats
+## 5. Refused formats and candidates
 
-A recorded refusal remains policy unless the owner authorizes a follow-up. #79 and #80 are authorized
-implementation tracks and their handlers are present in this unreleased branch behind non-default features;
-that implementation status does not constitute full format admission or performance acceptance. The #57/#59
-fixed-manifest results remain separate: #57 applied its original rule and refused after measurement; #59's
-unchanged threshold was **applied** at exact source SHA `c69d25e377215031dee2f2245afc967604423ae9` in run
-[41215985536](https://github.com/RUdolf1517/tzim/actions/runs/41215985536). All 14 reference candidates passed
-`funpack -C`, with 20/20 HDUs equal through literal `END` and exact storage payload, no card or payload mismatches,
-and passing positive/negative controls. The four `fitsverify -l` inherited-warning results passed; the earlier
-TESS checksum-warning blockers and padded-comparator 0/14 findings are historical SHA-specific outcomes, not
-current candidate-content verdicts. #59 applies only to the non-default opt-in `--fits-tile`; it does not claim
-full FITS admission or change #80's authorization, fixed inputs, or ROSAT permission boundary. No input repair or
-FITS-byte upload occurred. See the [exact report](https://github.com/RUdolf1517/tzim/pull/91#issuecomment-6545587417), [FITS audit §15](fits-audit.md#15-current-exact-sha-rerun-at-c69d25e), and §11–§14 for the preserved historical records. Every actual refusal still has a reason that follows from the invariant.
+Refusal is policy until the owner authorizes a follow-up. PDF and FLAC are implemented as non-default
+features, not full admissions (see the matrix in §2). A candidate stays out until it meets §4.
 
-| Format | Why Tzim refuses |
+### 5.1 Refused
+
+| Format | Why |
 | --- | --- |
-| **PDF outside the narrow handler subset / without the `pdf` feature** | **Not handled by default.** The #80 implementation in this unreleased branch rewrites only a bounded single-revision classic-xref or supported xref-stream subset. It does not repack object graphs, flatten revisions, or claim full PDF admission. The fixed #57 sample applied the original accepted-subset `faithful_pct` rule and was refused because its median was below 1%; the separately owner-authorized #80 implementation remains non-default. The old 2 208-file audit and thresholds are retained as historical evidence, and qpdf repacking remains forbidden. See [PDF audit §11](pdf-audit.md#11-pr-84-follow-up--57-fixed-21-output-sample) and [guarantees §4.11](guarantees.md#411-pdf--flatedecode-recompression-80-non-default-opt-in). |
-| **DICOM** | Never refused — never examined, until now. The question this row used to ask (is the dictionary or the refusal list the larger cost?) is answered in [dicom-audit](dicom-audit.md): the dictionary is, it is **5 189 entries measured**, and it is needed by exactly one of three tiers. Under measurement is a recompress-only slice — a data set already compressed as Deflated Explicit VR Little Endian, whose stream is **raw DEFLATE (RFC 1951), not zlib**, and therefore carries no checksum — specified in [guarantees §4.13](guarantees.md#413-dicom--contract-written-not-implemented), with the decision rule fixed before the numbers. Until that run exists, the format is not supported. |
-| **WebP (lossless)** | No mature pure-Rust lossless encoder exists; a C dependency breaks static cross-platform builds. Re-encoding could also change the bitstream in ways we cannot independently verify sample-by-sample without the same library that produced it. |
-| **AVIF / HEIC / JPEG XL** | Same as WebP: no verifiable pure-Rust lossless re-encoder. Lossless JPEG transcoding to JXL is a format change (G2), which Tzim does not do. |
-| **MP4 / MOV / MKV / WebM / AVI** | The only available savings come from removing metadata or re-muxing, which changes data. Re-encoding is lossy. |
-| **MP3 / AAC / Opus / Vorbis** | Nothing to gain without re-encoding, which is lossy. Moving ID3 tags changes bytes and risks data. |
-| **HTML / CSS / JS / SVG / XML / JSON** | "Optimization" here means minification: removing comments, whitespace and redundant constructs. That is information removal and is forbidden. SVGZ is supported because it is a gzip file, and only the gzip layer is touched. |
-| **BMP / WAV / TXT / raw data** | No internal compression; the only way to shrink them is to change format, which Tzim does not do. |
-| **xz / bzip2 / zstd / 7z / RAR** | No pure-Rust encoder exists for any of them, and [dependencies §1](dependencies.md#1-decision-procedure) forbids a C toolchain in the build. For **zstd** that is the only obstacle: the format itself is the best of this group by our own criteria — a four-byte magic (`28 B5 2F FD`), an optional XXH64 checksum in the frame, a flat sequence of frames and blocks rather than an object graph, and 10–30 % available between level 3 and level 19. If a pure-Rust encoder at level 15+ appears, zstd moves ahead of every other candidate here. For xz, bzip2 and 7z the obstacle is the same and the gain is smaller, because those encoders are already near their ceiling. |
-| **Raw DEFLATE** | A bare DEFLATE stream has no header, no trailer and no signature: nothing identifies one, so recognising it would mean attempting to decompress every file passed to the tool and accepting whatever parses. That is guessing. The zlib container (above) is supported precisely because it has a header and a checksum to check. |
-| **GIF** | LZW re-encoding yields at most a couple of percent while requiring a full LZW codec and careful handling of extensions, disposal and transparency. The risk/benefit ratio is worse than for any supported format. |
-| **Office binary formats (.doc, .xls, .ppt)** | Compound File Binary containers with in-place structures; rewriting them safely is not tractable. Their OOXML successors are ZIP files and are supported through the ZIP handler. |
-| **SQLite databases, mailbox files, disk images** | In-place page structures; any rewrite is a different operation (vacuum, reindex) with its own semantics and its own failure modes. |
+| **PDF outside the narrow subset / without the `pdf` feature** | Only a bounded FlateDecode subset; #57 was refused after measurement; no repacking. See [PDF audit §11](pdf-audit.md#11-pr-84-follow-up--57-fixed-21-output-sample). |
+| **AVIF / HEIC / JPEG XL** | Encoders exist (`ravif`, `gamut-jxl`), but shrinking them means re-encoding pixels, which is a format change (G2) or a lossy path. HEIC also carries patent constraints; `jxl-encoder` is AGPL/commercial. |
+| **MP4 / MOV / MKV / WebM / AVI** | Savings require metadata removal or re-muxing, which changes data; re-encoding is lossy. |
+| **MP3 / AAC / Opus / Vorbis** | Nothing to gain without lossy re-encoding; moving ID3 tags changes bytes and risks data. |
+| **HTML / CSS / JS / SVG / XML / JSON** | "Optimization" means minification: removing comments, whitespace and redundant constructs is information removal. SVGZ is supported through the gzip layer. |
+| **BMP / WAV / TXT / raw data** | No internal compression; shrinking them means changing format. |
+| **7z / RAR** | 7z needs a container/header rewrite, not just a better codec; RAR is proprietary. |
+| **Raw DEFLATE** | No header, trailer or signature; recognising it would mean decompressing every input and accepting whatever parses. |
+| **Brotli** | No signature; recognition would be a guess. |
+| **WOFF2** | No pure-Rust encoder; the format is Brotli plus a glyph transform, and the gain is small. |
+| **Office binary formats (.doc, .xls, .ppt)** | Compound File Binary containers with in-place structures; OOXML successors are ZIP files and are covered by the ZIP handler. |
+| **SQLite databases, mailbox files, disk images** | In-place page structures; any rewrite is a different operation with its own semantics and failure modes. |
 
-A "no" here is not a judgement about other tools. Several of these are optimized well by specialized tools
-that accept metadata loss or format changes. Tzim does not.
+A "no" here is not a judgement about other tools. Several are optimized well by specialized tools that accept
+metadata loss or format changes. Tzim does not.
+
+### 5.2 Candidates under evaluation
+
+These are not supported. They are listed so the reason is explicit and the queue is visible.
+
+| Format | Evidence | Blocker / next step |
+| --- | --- | --- |
+| **Zstandard (`.zst`)** | Best structural fit: magic `28 B5 2F FD`, optional XXH64, flat frames/blocks; 10–30 % between levels 3 and 19 (estimate). | Pure-Rust `mzstd` and `ruzstd` exist, but `mzstd` needs Rust 1.89 (project floor is 1.88); size and corpus gain are unmeasured. Opt-in feature and spike first. |
+| **ICO / CUR: DIB → PNG** | Large gain on uncompressed icons; reuses the existing PNG engine. | Needs a pixel/alpha/AND-mask/hotspot contract and fixtures at 1/4/8/24/32 bpp. |
+| **TIFF: LZW / PackBits → Deflate** | 5–20 % on older scans (estimate). | `weezl` covers LZW; PackBits is small. Predictor and `FillOrder` rules must stay strict. |
+| **DICOM** | Audited; contract in [guarantees §4.13](guarantees.md#413-dicom--contract-written-not-implemented). Tier 1 is 1–5 %; Tier 2a is 20–40 % but changes the transfer syntax. | Measurement not run; Tier 2a would need `--dicom-deflate`. |
+| **xz** | `lzma-rust2` supports XZ encode/decode. | Gain is small because files are usually near their ceiling; filters and check types add surface. |
+| **bzip2** | `crabz2` is a pure-Rust encoder/decoder. | Gain is near zero on `-9`; the `bzip2-1.0.6` licence is not in the allow-list. |
+| **LZ4 frame** | `lz4_flex` has no high-compression mode; `oxiarc-lz4` does but is young. | No mature pure-Rust HC encoder; without HC, recompression gains little. |
+| **WebP lossless** | `image-webp` encodes and decodes lossless. | The encoder is weaker than libwebp; measure before claiming a gain, and preserve ICC/EXIF/XMP/ANIM. |
+| **WOFF1** | zlib-compressed tables; niche. | Small gain; WOFF2 is the format that matters. |
+| **GIF** | `gif` and `weezl` are pure Rust. | Gain is a few percent at most; extensions, disposal and transparency add risk. |
+
+`zstd` is the first candidate to measure. ICO and TIFF are extensions of existing handlers, not new formats, and
+can ship without a new dependency.
 
 ---
 
@@ -188,5 +210,6 @@ Why the order in the roadmap is PNG → gzip → ZIP → ICO/APNG → JPEG:
    shipped last with pixel-level verification; #82 later admitted that verified baseline subset to the
    release default within the unchanged binary-size ceiling.
 
-Documents and PDF are excluded not because they are unpopular, but because "popular" and "safe to rewrite"
-are different properties, and only the second one matters here.
+Documents and PDF are excluded from full admission not because they are unpopular, but because "popular" and
+"safe to rewrite" are different properties, and only the second one matters here. The bounded non-default PDF
+handler is the exception described in [guarantees §4.11](guarantees.md#411-pdf--flatedecode-recompression-80-non-default-opt-in).

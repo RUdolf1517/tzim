@@ -9,7 +9,8 @@ says what an implementation would have to preserve; this document says what such
 possibly win and what it would cost.
 
 **Historical status:** the 2,208-file audit and its §9 refusal remain unchanged historical evidence. The owner
-subsequently authorized a narrow, non-default #80 implementation, which is present in this unreleased branch.
+subsequently authorized a narrow, non-default #80 implementation, which shipped in v0.15.0 behind the `pdf`
+feature.
 The earlier exact 21-output #57 run at SHA `7b82c9edb6e5060bc8ce7ed756caebba91505b5b` is preserved in §11.
 The corrected run at exact SHA `5721867ab1439814cead5645d4f443d8f8876c9c` is retained in §12, and the subsequent
 exact-head rerun at `5967e318951f9c3945f0c256c3095b347483e234` is in §13. The original accepted-subset
@@ -317,7 +318,7 @@ forbidden because flattening revisions, regenerating object streams and renumber
 it is a rewrite with a different risk class. The audit's job was to find out whether that 20 % could be reached
 without paying that price. It cannot.
 
-The refusal is recorded in [formats §5](formats.md#5-refused-formats) and
+The refusal is recorded in [formats §5](formats.md#5-refused-formats-and-candidates) and
 [guarantees §4.11](guarantees.md#411-pdf--flatedecode-recompression-80-non-default-opt-in), which keeps the clause-by-clause
 contract: it is now a written answer to "what would it take", and the reason to keep it is the same
 reason FLAC's audit was kept.
