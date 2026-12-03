@@ -75,7 +75,7 @@ release-candidate preparation does not create either.
 | Channel | Platforms | Command |
 | --- | --- | --- |
 | shell script | Linux x86_64 and aarch64, macOS arm64 and Intel | `curl -fsSL https://raw.githubusercontent.com/RUdolf1517/tzim/main/install.sh \| sh` |
-| Homebrew | macOS arm64, Linux x86_64 | `brew tap RUdolf1517/tzim https://github.com/RUdolf1517/tzim` then `brew install RUdolf1517/tzim/tzim` |
+| Homebrew | macOS arm64 and Intel, Linux x86_64 and aarch64 | `brew tap RUdolf1517/hb-taps https://github.com/RUdolf1517/hb-taps` then `brew install RUdolf1517/hb-taps/tzim` |
 | apt | Debian, Ubuntu (amd64, arm64) | `curl -fsSLO .../releases/latest/download/tzim_amd64.deb` then `sudo apt install ./tzim_amd64.deb` |
 | dnf | Fedora, RHEL (x86_64, aarch64) | `curl -fsSLO .../releases/latest/download/tzim.x86_64.rpm` then `sudo dnf install ./tzim.x86_64.rpm` |
 | cargo | anything with Rust 1.88+ | `cargo install tzim --locked` from [crates.io](https://crates.io/crates/tzim) |
@@ -244,8 +244,9 @@ files before anything is touched.
    executable. The workflow's pre-upload smoke tests do not replace verifying the assets users will download.
 6. **Update Homebrew only after verification.** Open a follow-up pull request that pins the SHA-256 of the
    actual macOS and Linux archives into `Formula/tzim.rb` and bumps every `version` field in the same commit.
-   Until that commit lands, `brew install` serves the previous release; the tap never points at a version
-   whose hashes are invented.
+   After that PR merges, sync the shared tap. In a checkout of [`RUdolf1517/hb-taps`](https://github.com/RUdolf1517/hb-taps),
+   run `python3 scripts/sync-formulas.py --write`, review the diff with `git diff -- Formula`, and open
+   a PR in `hb-taps`. The shared tap serves the previous release until its PR merges.
 7. The release notes state plainly what the release does **not** do: which formats are refused, which
    guarantees are not claimed, and which numbers are unmeasured (see [benchmarks](benchmarks.md)).
 

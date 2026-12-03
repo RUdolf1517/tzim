@@ -45,9 +45,19 @@ tried, and left byte-for-byte untouched.
 
 ## Install
 
+Install with Homebrew from the shared tap:
+
+```bash
+brew tap RUdolf1517/hb-taps https://github.com/RUdolf1517/hb-taps
+brew install RUdolf1517/hb-taps/tzim
+```
+
+To upgrade tzim, run `brew update && brew upgrade RUdolf1517/hb-taps/tzim`.
+
+You can also install with the shell script or Cargo:
+
 ```bash
 curl -fsSL https://raw.githubusercontent.com/RUdolf1517/tzim/main/install.sh | sh   # binary, no Rust
-brew tap RUdolf1517/tzim https://github.com/RUdolf1517/tzim && brew install RUdolf1517/tzim/tzim
 cargo install tzim --locked                                                          # Rust 1.88+
 cargo install tzim --locked --features "fits,flac,pdf"                               # + FITS, FLAC and PDF
 ```
@@ -55,8 +65,6 @@ cargo install tzim --locked --features "fits,flac,pdf"                          
 The prebuilt channels install the default handlers. FITS, FLAC and PDF are compiled only when their cargo
 feature is named, so adding them requires the cargo command; [docs/building.md](docs/building.md) has the
 per-handler and feature-only recipes.
-
-After installing through Homebrew, run `brew update && brew upgrade` to upgrade tzim when a new stable release is available.
 
 Linux (x86_64 and ARM64), macOS (Apple silicon and Intel). The install script checks the archive against the
 release's `SHA256SUMS` and refuses to install anything that does not match — and so should you, if you install
