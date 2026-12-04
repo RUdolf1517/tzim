@@ -14,7 +14,7 @@
 class Tzim < Formula
   desc "Lossless file optimizer: shrink the file, never the information"
   homepage "https://github.com/RUdolf1517/tzim"
-  version "0.16.3"
+  version "1.0.0"
   license "MIT"
 
   livecheck do
@@ -27,23 +27,23 @@ class Tzim < Formula
   # formula that silently guessed a binary would be worse.
   on_macos do
     on_arm do
-      url "https://github.com/RUdolf1517/tzim/releases/download/v0.16.3/tzim-aarch64-apple-darwin.tar.gz"
-      sha256 "5562e74e2c3715605353078239227d4ea3daface5b52dba1036fb930e35ae8ff"
+      url "https://github.com/RUdolf1517/tzim/releases/download/v1.0.0/tzim-aarch64-apple-darwin.tar.gz"
+      sha256 "2afae65e233cc9862a39dc1e3c513890a4f090c34e583dc9004cb9a3f87ed44d"
     end
     on_intel do
-      url "https://github.com/RUdolf1517/tzim/releases/download/v0.16.3/tzim-x86_64-apple-darwin.tar.gz"
-      sha256 "30d79b5d3c22d60232450de0e98fafc788ccfc14226d24fa956dfccd0d42b067"
+      url "https://github.com/RUdolf1517/tzim/releases/download/v1.0.0/tzim-x86_64-apple-darwin.tar.gz"
+      sha256 "4df75bed48683a5f01e92d85e9e1d349b6a67c69e331b8df2adfd73e377774a1"
     end
   end
 
   on_linux do
     on_intel do
-      url "https://github.com/RUdolf1517/tzim/releases/download/v0.16.3/tzim-x86_64-unknown-linux-musl.tar.gz"
-      sha256 "3eac318cdf33981f1a1dbfdca9ee60485c66c8e4a86a3ed0162f937265de006f"
+      url "https://github.com/RUdolf1517/tzim/releases/download/v1.0.0/tzim-x86_64-unknown-linux-musl.tar.gz"
+      sha256 "fe8d446306e6220518deeb0f2773247cde57413c5a59f6437ac2248de592dc56"
     end
     on_arm do
-      url "https://github.com/RUdolf1517/tzim/releases/download/v0.16.3/tzim-aarch64-unknown-linux-musl.tar.gz"
-      sha256 "6d6396222b65769a236c7407b764b3c7b8cc6292aa2e4dc1180604ee5783859b"
+      url "https://github.com/RUdolf1517/tzim/releases/download/v1.0.0/tzim-aarch64-unknown-linux-musl.tar.gz"
+      sha256 "d6ee05a7ece3a0e0a6e6671d78563500cf99529eb43ee394756a3aac66f8813b"
     end
   end
 
