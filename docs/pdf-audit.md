@@ -1,24 +1,25 @@
 # PDF: the audit the contract has to pass
 
-Related: [guarantees §4.11](guarantees.md#411-pdf--flatedecode-recompression-80-non-default-opt-in) · [formats](formats.md) ·
+Related: [guarantees §4.11](guarantees.md#411-pdf--flatedecode-recompression-80-default) · [formats](formats.md) ·
 [dependencies](dependencies.md) · [size-budget](size-budget.md) · [roadmap](roadmap.md)
 
 This is stage 1 for PDF — the audit a contract is allowed to follow, the same rule the FLAC work followed
-([flac-audit](flac-audit.md)). The order matters: the contract ([§4.11](guarantees.md#411-pdf--flatedecode-recompression-80-non-default-opt-in))
+([flac-audit](flac-audit.md)). The order matters: the contract ([§4.11](guarantees.md#411-pdf--flatedecode-recompression-80-default))
 says what an implementation would have to preserve; this document says what such an implementation could
 possibly win and what it would cost.
 
 **Historical status:** the 2,208-file audit and its §9 refusal remain unchanged historical evidence. The owner
-subsequently authorized a narrow, non-default #80 implementation, which shipped in v0.15.0 behind the `pdf`
-feature.
+subsequently authorized a narrow #80 implementation, which shipped in v0.15.0 behind the `pdf` feature and
+became part of the default build in v1.0.0.
 The earlier exact 21-output #57 run at SHA `7b82c9edb6e5060bc8ce7ed756caebba91505b5b` is preserved in §11.
 The corrected run at exact SHA `5721867ab1439814cead5645d4f443d8f8876c9c` is retained in §12, and the subsequent
 exact-head rerun at `5967e318951f9c3945f0c256c3095b347483e234` is in §13. The original accepted-subset
 `faithful_pct` rule was applied and returned **refused after measurement** in both runs because the median was
 below 1%. The current-head #57 report publishes each accepted row's `faithful_pct` and raw formula inputs directly
-in the PR comment; that exact source SHA governs the document snapshot. This does not revoke the separate #80
-opt-in implementation decision, make PDF a release default, or authorize the forbidden repack comparator. The
-historical distributions and reports remain in §§11–13 and the [measurement status](measurement-status.md).
+in the PR comment; that exact source SHA governs the document snapshot. The separate #80 implementation is in
+the v1.0.0 default by an owner decision recorded after this audit; that decision does not revoke the #57 refusal
+or authorize the forbidden repack comparator. The historical distributions and reports remain in §§11–13 and
+the [measurement status](measurement-status.md).
 
 Two things in this document are facts about the format and are checkable without a corpus: the structure in §1–§4
 and the refusal list in §6. The gain figures in §3 are **estimates from what produces PDFs**, not measurements,
@@ -118,7 +119,7 @@ worth more than anything the binary can do on its own — the same argument as i
 ## 6. Refusal list
 
 Every row below is a refusal with a reason, not a best-effort rewrite. This list is the spine of
-[§4.11](guarantees.md#411-pdf--flatedecode-recompression-80-non-default-opt-in); if a construct is not listed as accepted, it is
+[§4.11](guarantees.md#411-pdf--flatedecode-recompression-80-default); if a construct is not listed as accepted, it is
 refused.
 
 | Construct | Why refuse |
@@ -169,7 +170,8 @@ PDF's rests on an argument about offsets and on a renderer that lives in a test 
 The current headroom is 155 KiB ([benchmarks §1](benchmarks.md#1-binary-size--measured)). A `pdf` feature would fit — as an
 opt-in feature, not in `default`, the way JPEG was introduced — but it would leave roughly half of that
 headroom. **The measurement in §9 is worth doing after #53**, not before: dropping `indicatif`/`console` buys
-92–96 KiB on every row, which is more than this feature costs.
+92–96 KiB on every row, which is more than this feature costs. This was the stage-1 recommendation; the owner
+later included the bounded handler in the v1.0.0 default and raised the size gate to match, as recorded above.
 
 ## 9. The measurement: method, corpus, and the rule that is fixed in advance
 
@@ -319,18 +321,19 @@ it is a rewrite with a different risk class. The audit's job was to find out whe
 without paying that price. It cannot.
 
 The refusal is recorded in [formats §5](formats.md#5-refused-formats-and-candidates) and
-[guarantees §4.11](guarantees.md#411-pdf--flatedecode-recompression-80-non-default-opt-in), which keeps the clause-by-clause
+[guarantees §4.11](guarantees.md#411-pdf--flatedecode-recompression-80-default), which keeps the clause-by-clause
 contract: it is now a written answer to "what would it take", and the reason to keep it is the same
 reason FLAC's audit was kept.
 
 ## 10. What happened to this work
 
-The two branches in the original stage-1 plan are historical. The owner later authorized the narrow #80 handler
-behind the non-default `pdf` feature, independently of #57. The fixed 21-output #57 sample has now been rerun at the corrected exact source SHA, and a further exact-head
+The two branches in the original stage-1 plan are historical. The owner later authorized the narrow #80 handler,
+independently of #57; it shipped behind `pdf` in v0.15.0 and became part of the default build in v1.0.0. The
+fixed 21-output #57 sample has now been rerun at the corrected exact source SHA, and a further exact-head
 rerun is recorded in §13; the original accepted-subset `faithful_pct` rule still returns refusal because the
 median is below 1%. The corrected immutable report and permitted-qpdf/forbidden-repack distributions are in §§12–13;
-§11 preserves the earlier `7b82c9ed` result. This does not remove the separate opt-in #80 decision, enable
-PDF by default, or permit repacking. The older 2,208-file audit and thresholds remain unchanged.
+§11 preserves the earlier `7b82c9ed` result. The default decision does not change the #57 refusal or permit
+repacking. The older 2,208-file audit and thresholds remain unchanged.
 
 ## 11. PR #84 follow-up — #57 fixed 21-output sample
 
@@ -357,8 +360,8 @@ the Tzim-only optimized-row median is reported separately below and is not used 
 The pre-registered rule admits only when median `faithful_pct` is at least 3% and at least 10% of the frozen
 corpus is accepted; a median below 1% refuses. Since the accepted-subset median is 0.00038990779980227345%,
 the threshold was **applied and returned refused after measurement**. This does not change the separately
-authorized #80 code, which remains behind the non-default `pdf` feature; no PDF baseline or threshold was
-changed, and the repack remains a diagnostic comparator, not an allowed transformation.
+authorized #80 code, which shipped behind `pdf` in v0.15.0 and joined the default in v1.0.0; no PDF baseline or
+threshold was changed, and the repack remains a diagnostic comparator, not an allowed transformation.
 
 ### Tzim and soundness results (separate from the rule)
 
@@ -392,8 +395,8 @@ frozen corpus accepted; median below 1% refuses. The measured median is 0.000342
 was **applied and returned refused after measurement**. Tzim optimized 12/21 rows and saved 3,670 bytes from
 76,721,560 optimized-input bytes (0.004783531513175697% weighted); the optimized-row per-file median was
 0.07246214628159946%, and was not substituted for the registered metric. Qpdf candidate-check failures and
-registered render differences were both zero. This rerun does not alter #80's independent authorization, the
-non-default `pdf` feature, any baseline, or the forbidden status of repacking. Section §11 preserves the earlier
+registered render differences were both zero. This rerun does not alter #80's independent authorization, its
+later v1.0.0 default status, any baseline, or the forbidden status of repacking. Section §11 preserves the earlier
 exact `7b82c9ed` result; the a1 report remains in its immutable PR comment.
 
 ## 13. PR #84 exact-head #57 rerun at `5967e31`
@@ -420,8 +423,8 @@ frozen corpus accepted; median below 1% refuses. The measured median was 0.00034
 was **applied and returned refused after measurement**. Tzim optimized 12/21 rows and saved 3,723 bytes from
 76,993,480 optimized-input bytes (0.004835474380428057% weighted); its optimized-row median was 0.07132130674592069%
 and mean 0.09019490508048468%, neither a substitute for the registered metric. Qpdf candidate-check failures and
-registered render differences were both zero. No PDF baseline, threshold, #80 authorization, default or repack
-policy changed.
+registered render differences were both zero. No PDF baseline, threshold, #80 authorization or repack policy
+changed; the later 1.0.0 default decision is separate from this measurement.
 
 ## 14. Current whole-corpus `measure-repro` baseline — hosted Python 3.12 verification passed
 
@@ -472,5 +475,5 @@ JSONL byte-for-byte. Final hosted Python 3.12 verification then passed in run
 baseline comparison succeeded without discrepancy. This exact-SHA evidence is not relabelled for later commits;
 the present change is documentation-only. Any future hosted mismatch must be reported exactly rather than used
 to retune the baseline. This comparison does not replace or modify the original PDF audit decision: #57 remains
-refused after measurement, #80 remains non-default and opt-in, repacking remains forbidden, and full PDF
-admission remains open.
+refused after measurement, #80 is the bounded default handler from v1.0.0, repacking remains forbidden, and
+full PDF admission remains open.

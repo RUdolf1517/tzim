@@ -2,7 +2,7 @@
 .\" .rpm, the Homebrew formula and the release archives. `tests/packaging.rs`
 .\" fails when an option in `tzim --help` is missing here, so the page cannot
 .\" drift into describing a different program.
-.TH TZIM 1 "2026-11-18" "tzim 0.16.3" "User Commands"
+.TH TZIM 1 "2026-12-04" "tzim 1.0.0" "User Commands"
 .SH NAME
 tzim \- shrink a file without ever losing information
 .SH SYNOPSIS
@@ -34,8 +34,8 @@ is given. Duplicate paths are processed once.
 Handlers compiled into this build: PNG, APNG, gzip, the ZIP family, ICO/CUR,
 baseline JPEG (with independent verification in the release default; see
 .BR \-\-formats ),
-classic TIFF with strips, and zlib streams. Everything else is reported as
-unsupported or skipped, with a reason.
+classic TIFF with strips, zlib streams, and PDF FlateDecode streams. Everything
+else is reported as unsupported or skipped, with a reason.
 .SH OPTIONS
 .SS Path selection
 .TP
@@ -62,8 +62,8 @@ Only process these formats when compiled in: png, gzip, zip, ico, jpeg, tiff,
 zlib, fits, flac, pdf. This is an allowlist: naming a list narrows a run; for
 example, `--formats png`
 excludes JPEG. The release default includes baseline JPEG with independent V1
-verification. The FITS handler is compiled
-in only with the \fBfits\fR cargo feature, and it does nothing at all without
+verification and PDF. The FLAC and FITS handlers are compiled in only with the
+\fBflac\fR and \fBfits\fR cargo features; FITS also does nothing without
 \fB\-\-fits\-tile\fR.
 .SS Output
 .TP

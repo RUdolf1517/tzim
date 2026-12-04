@@ -55,7 +55,7 @@ with the tree is a historical note, not a lie, as long as it says which release 
 **Status (v0.1, kept as history):** implemented. That milestone shipped with 41 unit and 21 integration
 tests, a clean clippy run with `-D warnings`, and an 832 KiB static musl binary. The numbers describe v0.1,
 not the current tree: the suite now spans unit, integration and packaging tests, whose counts depend on
-feature set and target ([testing](testing.md)); the current binary is measured by CI against the 1,082,208-byte
+feature set and target ([testing](testing.md)); the current binary is measured by CI against the 1,196,032-byte
 ceiling ([size budget](size-budget.md#1-budget)). The
 remaining-work list of that milestone — committing `Cargo.lock`, publishing artifacts, filling the benchmark
 rows — was closed before v0.2.
@@ -336,7 +336,7 @@ review snapshot at `ce31ac81`; later exact-head reruns at `5967e318` are linked 
 
 | Issue | v0.15.0 scope / disposition | Evidence and limits |
 | --- | --- | --- |
-| #82 — default JPEG V1 | Eligible baseline sequential JPEG is in the release default with independent pixel verification; `--formats` narrows the allowlist and is not a JPEG opt-in | The fixed stripped-musl ceiling remains **1,082,208 bytes**. Exact-head size/performance reports are source-SHA-specific; do not carry them to another SHA. Progressive JPEG is not supported or claimed. |
+| #82 — default JPEG V1 | Eligible baseline sequential JPEG is in the release default with independent pixel verification; `--formats` narrows the allowlist and is not a JPEG opt-in | The v0.15.0 stripped-musl ceiling was **1,082,208 bytes**; 1.0.0 raises it to 1,196,032 bytes for PDF. Exact-head size/performance reports are source-SHA-specific; do not carry them to another SHA. Progressive JPEG is not supported or claimed. |
 | #79 — FLAC re-encoding | Implemented behind the non-default `flac` feature | At reviewed SHA `ce31ac81b968f8d9e727ea6a5d4fc43c5abb2a60`, 23 of the fixed 43 rows were optimized; all 23 passed `flac --test`, `metaflac`, exact PCM and STREAMINFO-MD5 checks; 744,570 bytes saved. This sample is not full format admission. See [FLAC audit](flac-audit.md) and [exact-head report](https://github.com/RUdolf1517/tzim/pull/84#issuecomment-6524900373). |
 | #80 — narrow PDF FlateDecode | Implemented behind the non-default `pdf` feature, separately authorized from #57 | Preserves existing `/ObjStm` bytes; repacking remains forbidden. It does not change #57's refusal and is not full PDF admission. |
 | #83 — FITS confirmation | A direct single-file TTY `--fits-tile` run verifies a staged candidate before default-No confirmation; only Yes installs it | Noninteractive, JSON, batch, nested and dry-run paths do not prompt; the flag remains explicit consent there. |
@@ -354,14 +354,29 @@ No format admission changed. FLAC, PDF and FITS remain non-default.
 - **v0.16.2:** documentation, lockfile and ZIP measurement fixes.
 - **v0.16.3:** progress ETA smoothing; TIFF/FITS decompression caps; TIFF geometry checks; PNG buffer reuse.
 
+### v1.0 — PDF in the default build — **implemented**
+
+- **PDF is a default handler from v1.0.0.** The bounded #80 FlateDecode recompression now ships in the release
+  default because PDF is one of the most common document formats and the handler has a measured gain: median
+  0.08 % of the file on the 2,208-file audit, more than 1 % for about 30 % of accepted files, and tens of percent
+  on weakly compressed streams. Scans and already-tight files gain nothing. The #57 fixed sample remains
+  **refused after measurement** under its pre-registered rule; that result and the 20.1 % forbidden-repack
+  comparator are unchanged. The handler still preserves object IDs/order, xref structure and `/ObjStm` bytes,
+  and it does not repack.
+- **The size gate moves with the feature.** The default binary measures 1,190,088 bytes locally on
+  `x86_64-unknown-linux-musl` (1,074,760 without PDF, +115,328), and the owner-authorized 1.0.0 ceiling is
+  1,196,032 bytes. FITS and FLAC remain non-default. See [size budget](size-budget.md#100-default-with-pdf--local-measurement-2026-12-04).
+- **No other format admission changed.** The FLAC, FITS and JPEG boundaries described below remain in force.
+
 See [CHANGELOG](../CHANGELOG.md) and [releases](releases.md).
 
 ### Separate follow-ups, candidates and measurement limits
 
 The v0.15.0 format implementations remain bounded subsets, not full-format admissions or universal stability claims.
-FITS stays out of the default feature set and requires both `--features fits` and `--fits-tile`; FLAC and PDF stay
-separate non-default opt-in features. Build commands for all three are in [building.md](building.md). Baseline JPEG
-is the supported sequential subset only; progressive JPEG is not claimed.
+FITS stays out of the default feature set and requires both `--features fits` and `--fits-tile`; FLAC stays a
+non-default opt-in feature. PDF is in the default build from v1.0.0 but remains the same bounded subset. Build
+commands for all three are in [building.md](building.md). Baseline JPEG is the supported sequential subset only;
+progressive JPEG is not claimed.
 
 | Candidate | State | Why / remaining boundary |
 | --- | --- | --- |
@@ -369,7 +384,7 @@ is the supported sequential subset only; progressive JPEG is not claimed.
 | WOFF2 | Refused | No pure-Rust encoder; the format is Brotli plus a glyph transform, and the gain is small. |
 | FITS full-admission follow-up | Open; outside the v0.15.0 opt-in release | The handler remains behind the non-default `fits` feature and `--fits-tile`; the feature costs +36 KiB. The corrected #59 path uses `funpack -C` and an external integer-only positive control; structured mismatches are retained. Full admission is not claimed. See [FITS audit §12](fits-audit.md#12-corrected-59-reader-mode-protocol). |
 | DICOM | Audited; contract written; measurement not run | The 5,189-entry dictionary is needed by one of three tiers. The cheap tier recompresses a dataset already using raw DEFLATE (no checksum); the thresholds are fixed in advance in [DICOM audit §8](dicom-audit.md#8-the-measurement-and-the-rule-fixed-in-advance). |
-| PDF | Non-default #80 implementation; #57 fixed sample refused under its original rule | The exact 21-output #57 result is a refusal; #80 remains separate, opt-in and does not repack. Feature-only build: 742,176 B ([guarantees §4.11](guarantees.md#411-pdf--flatedecode-recompression-80-non-default-opt-in), [PDF audit §13](pdf-audit.md#13-pr-84-exact-head-57-rerun-at-5967e31)). |
+| PDF | Default #80 implementation from v1.0.0; #57 fixed sample refused under its original rule | The exact 21-output #57 result is a refusal and #80 does not repack. Default increment: +115,328 B, with a 1,196,032 B gate ([guarantees §4.11](guarantees.md#411-pdf--flatedecode-recompression-80-default), [PDF audit §13](pdf-audit.md#13-pr-84-exact-head-57-rerun-at-5967e31)). |
 | Zstandard | Candidate #1 | Pure-Rust `mzstd`/`ruzstd` exist, but `mzstd` needs Rust 1.89 and size/gain are unmeasured; see [formats §5.2](formats.md#52-candidates-under-evaluation). |
 | WebP lossless, xz, bzip2, LZ4, WOFF1, GIF | Candidates; measure first | [formats §5.2](formats.md#52-candidates-under-evaluation). |
 | AVIF, HEIC, JXL, MP4, MP3, 7z, RAR, Brotli | Refused | [formats §5.1](formats.md#51-refused). |

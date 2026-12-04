@@ -908,20 +908,24 @@ the same reasoning.
 
 ---
 
-### 4.11. PDF — FlateDecode recompression (#80, non-default opt-in)
+### 4.11. PDF — FlateDecode recompression (#80, default)
 
-**Implementation status: present behind the non-default `pdf` feature since v0.15.0; no
-release-default or full-admission claim is made.** The 2,208-file historical audit in
+**Implementation status: in the default build since v1.0.0; still a bounded subset, not full PDF
+admission.** The 2,208-file historical audit in
 [pdf-audit §9](pdf-audit.md#9-the-measurement-method-corpus-and-the-rule-that-is-fixed-in-advance) remains
 unchanged. The fixed #57 21-output sample at exact SHA `5967e318951f9c3945f0c256c3095b347483e234` produced an
 accepted-subset `faithful_pct` median of 0.00034127460376596526%; the original rule was applied and returned
 **refused after measurement** (<1% refusal bar). The permitted-qpdf and forbidden-repack distributions, qpdf
 checks and MuPDF render results are in [pdf-audit §13](pdf-audit.md#13-pr-84-exact-head-57-rerun-at-5967e31).
-This measurement decision does not change the owner's separate #80 authorization for a non-default
-implementation. The historical 20.1% forbidden-repacking number remains outside this contract: flattening
-revisions, regenerating object streams and renumbering objects is a different risk class, not a recompress.
+The owner then included the bounded #80 handler in the 1.0.0 default because PDF is one of the most common
+document formats and the measured per-file gain is real (median 0.08 % of the file on the broad audit, >1 % for
+about 30 % of accepted files, and tens of percent on weakly compressed streams). That default decision does not
+reopen #57's rule or claim full admission. The historical 20.1% forbidden-repacking number remains outside this
+contract: flattening revisions, regenerating object streams and renumbering objects is a different risk class,
+not a recompress.
 
-The handler recompresses only eligible FlateDecode streams. The feature is off by default. It supports a
+The handler recompresses only eligible FlateDecode streams. It is on by default from v1.0.0; a
+`--no-default-features` build or a narrower feature list drops it. It supports a
 single-revision classic cross-reference table or a supported cross-reference stream; it never flattens revisions
 or serializes an object graph. A `FlateDecode` payload **is** an RFC 1950 stream, so the transformation reuses
 the zlib contract in [§4.10](#410-zlib-rfc-1950--v09), applied inside a container.
@@ -1011,11 +1015,13 @@ untouched.
 streams; removing them is [G4](#27-g4--metadata-removed-on-request) work with its own arguments and is not
 claimed here.
 
-**Expected gain:** unmeasured, and the audit says why (§3, §9). The honest expectation is that most heavy PDFs
-are scans whose streams are already entropy-coded, that a `FlateDecode` payload written at level 6 has a few
-percent in it, and that 0 % will be a common answer. The measurement in [pdf-audit §9](pdf-audit.md#9-the-measurement-method-corpus-and-the-rule-that-is-fixed-in-advance)
-fixes the threshold in advance: median ≥ 3 % with at least 10 % of the corpus accepted admits the format;
-median < 1 % refuses it with the numbers on record.
+**Measured gain:** on the 2,208-file audit, the accepted subset's median was **0.08 % of the file** with
+`flate2` level 9 (0.15 % with Zopfli); about 30 % of accepted files gained more than 1 %, and weakly compressed
+streams gained tens of percent. Scans (`DCTDecode`/`JPXDecode`) and already-tight files gained nothing, which is
+why 0 % remains a common answer. The pre-registered rule in
+[pdf-audit §9](pdf-audit.md#9-the-measurement-method-corpus-and-the-rule-that-is-fixed-in-advance) still
+returned **refused after measurement** for the fixed #57 sample (median below 1 %), and the 1.0.0 default
+decision is a separate owner choice rather than a claim that #57 passed.
 
 ---
 

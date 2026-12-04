@@ -626,13 +626,13 @@ jobs:
               package for package in metadata["packages"]
               if package["id"] in members and package["name"] == "tzim"
           ]
-          if len(root) != 1 or root[0]["version"] != "0.16.3":
-              raise SystemExit(f"expected root package tzim 0.16.3, got {root!r}")
+          if len(root) != 1 or root[0]["version"] != "1.0.0":
+              raise SystemExit(f"expected root package tzim 1.0.0, got {root!r}")
           print(f"cargo metadata --locked root package: {root[0]['name']} {root[0]['version']}")
           PY
 
           cargo package --locked
-          archive=target/package/tzim-0.16.3.crate
+          archive=target/package/tzim-1.0.0.crate
           test -f "$archive"
           ls -l "$archive"
           package_root="$RUNNER_TEMP/tzim-package"
@@ -640,12 +640,12 @@ jobs:
           rm -rf "$package_root" "$target_dir"
           mkdir -p "$package_root"
           tar -xzf "$archive" -C "$package_root"
-          package_manifest="$package_root/tzim-0.16.3/Cargo.toml"
+          package_manifest="$package_root/tzim-1.0.0/Cargo.toml"
           CARGO_TARGET_DIR="$target_dir" cargo build --locked \
             --manifest-path "$package_manifest" --bin tzim
           version="$("$target_dir/debug/tzim" --version)"
           printf 'packaged binary version: %s\n' "$version"
-          test "$version" = 'tzim 0.16.3'
+          test "$version" = 'tzim 1.0.0'
 
       - name: Publish failure log
         if: steps.package.outcome == 'failure'
@@ -819,11 +819,12 @@ jobs:
           echo "$bytes" > /tmp/tzim-size-bytes.txt
           # Keep the shipping binary: the matrix below overwrites the path.
           cp target/x86_64-unknown-linux-musl/release/tzim /tmp/tzim-full
-          # Owner-authorized #82 ceiling for the default JPEG V1 build. This is
-          # the already measured -Os decoder result; never raise it or remove a
-          # verification path to make the gate green. The final SHA's actual
-          # byte count is reported and retained by this job.
-          budget=1082208
+          # Owner-authorized 1.0.0 ceiling for the default build, which now
+          # includes PDF. The local x86_64-musl measurement is 1,190,088 bytes;
+          # this ceiling keeps ~5.8 KiB of linker headroom. Never raise it or
+          # remove a verification path to make the gate green. The final SHA's
+          # actual byte count is reported and retained by this job.
+          budget=1196032
           echo "bytes: $bytes, budget: $budget"
           test "$bytes" -le "$budget" || {
             echo "the static binary is $((bytes / 1024)) KiB, over the $((budget / 1024)) KiB budget" >&2
@@ -842,8 +843,8 @@ jobs:
           printf '%-38s %10s %8s\n' "features" "bytes" "KiB" > "$out"
           printf '%-38s %10s %8s\n' "--------------------------------------" "----------" "--------" >> "$out"
           # Include the pre-#82 default as a historical comparison and the
-          # current default with `jpeg-v1`. `fits` remains optional; the final
-          # release row is checked against the fixed 1,082,208-byte ceiling.
+          # current default with `jpeg-v1` and `pdf`. `fits` remains optional;
+          # the final release row is checked against the 1,196,032-byte ceiling.
           for features in \
             "png" \
             "flac" \

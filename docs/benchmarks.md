@@ -18,7 +18,7 @@ an estimate.
 | **Size** | **979 808 bytes (956 KiB)** — historical only, not the #82 measurement |
 | Change from v0.12.1 | **−69 632 bytes (−68 KiB)** |
 | Normal dependency lines (`cargo tree`, de-duplicated, Linux target) | 14 (was 19) |
-| Gate | Historical pre-#82 gate: 979 808 bytes; #82 has its fixed **1,082,208-byte** ceiling |
+| Gate | Historical pre-#82 gate: 979 808 bytes; #82 used 1,082,208 bytes; 1.0.0 has a fixed **1,196,032-byte** ceiling |
 
 **Historical v0.13 context:** the 68 KiB came back from the progress line. v0.12.1 carried `indicatif` and
 `console` — 96 KiB, a tenth of the binary — and v0.13 drew the same line in `src/progress.rs` for nothing
@@ -35,8 +35,9 @@ SHA and retain 90-day artifacts. The size report includes the stripped-binary by
 matrix; the runtime report includes the pre-registered input-manifest hash, environment and binary identities,
 per-file rows/refusals, raw per-run timing/RSS, and independently recomputed aggregates. Artifacts are named
 `size-<source SHA>` and `jpeg-runtime-<source SHA>`. Evidence is head-specific: after any source change, use only
-the reports and artifacts for that exact SHA. The fixed size ceiling remains **1,082,208 bytes**; no threshold
-adjustment is permitted.
+the reports and artifacts for that exact SHA. The 1.0.0 fixed size ceiling is **1,196,032 bytes** (the #82
+ceiling was 1,082,208 bytes); no threshold adjustment is permitted without an owner decision recorded in
+[size-budget §1](size-budget.md#1-budget).
 
 The historical measured build was the release default at that time. `--all-features` includes a `fuzz-api`
 feature that exists only to expose parsers to the fuzz targets, and compiling it into a published binary would
@@ -65,6 +66,7 @@ crate, because no Rust JPEG library exposes DCT coefficients (see
 | v0.12.0 | the audit: one size predicate, honest interface text, verifier tests, a display-width table; nothing added to the binary | 1 024 KiB (+0) |
 | v0.12.1 | two defects fixed, one channel removed, three traceability rows closed; the binary is byte-for-byte the same | 1 024 KiB (+0) |
 | v0.13.0 | `indicatif` and `console` removed, the progress line drawn by hand again (86 lines of it are new arithmetic, 96 KiB of crates are gone); `jpeg-v1` available and off | 956 KiB (−68 KiB) |
+| v1.0.0 | PDF FlateDecode recompression in the default build; v0.14–v0.16 additions are not itemised in this historical table | 1 162 KiB (local release-profile measurement) |
 
 The v0.6.0 row is a linker artefact rather than new behaviour: the same code compiled as a library plus a
 binary crosses one more 4 KiB page boundary. It is recorded because the budget is measured, not inferred.
@@ -75,8 +77,9 @@ changes did it — `opt-level = "s"` for this crate with `-O3` kept for the code
 corpus, see [size-budget §5.1](size-budget.md#51-the-measurements-behind-the-current-profile)), and integer
 formatting in `src/report.rs`, which removes the general `core::fmt` path (−20 KiB, no output change).
 
-The Linux musl build is statically linked and links no C library; macOS and Windows use the OS runtime.
-The binary needs no external codec or program.
+The v1.0.0 row is the local release-profile measurement from [size-budget §1](size-budget.md#100-default-with-pdf--local-measurement-2026-12-04),
+not a CI result; final-SHA CI supplies the acceptance measurement. The Linux musl build is statically linked and
+links no C library; macOS and Windows use the OS runtime. The binary needs no external codec or program.
 
 What this size includes: the CLI and argument parser, directory walker, the replacement pipeline with
 fsync/rename handling, the PNG chunk walker and scanline filter engine, the gzip container code, the DEFLATE

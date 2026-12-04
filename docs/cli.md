@@ -100,7 +100,7 @@ reproducible and diffable.
 | `--max-uncompressed <BYTES>` | `8589934592` (8 GiB) | cap total ZIP expansion and decoded TIFF strip data |
 | `--max-ratio <N>` | `1000` | refuse archives whose compression ratio exceeds N:1 |
 | `--memory-budget <BYTES>` | derived from the ceilings: `6 × --max-size + 8 × --max-pixels + 4 × --max-uncompressed + 128 MiB` | skip a file whose worst-case cost would exceed this; charged before the file is read, so a file that cannot fit is a line of output instead of the OOM killer. The budget is **per file**, so `--jobs` files can be charged at once: compare `--jobs × --memory-budget` with the memory the machine has — see [safety §7.1](safety.md#71-memory--an-enforced-budget) |
-| `--formats <LIST>` | all handlers enabled by this build's default policy (baseline JPEG when `jpeg-v1` is compiled; FITS still needs `--fits-tile`) | only process the named formats (`png`, `gzip`, `zip`, `ico`, `jpeg`, `tiff`, `zlib`, `fits`, `flac`, `pdf` when compiled); it is an allowlist, so `--formats png` excludes JPEG even in the default build |
+| `--formats <LIST>` | all handlers enabled by this build's default policy (baseline JPEG when `jpeg-v1` is compiled; PDF when compiled; FITS still needs `--fits-tile`) | only process the named formats (`png`, `gzip`, `zip`, `ico`, `jpeg`, `tiff`, `zlib`, `fits`, `flac`, `pdf` when compiled); it is an allowlist, so `--formats png` excludes JPEG even in the default build |
 | `--fits-tile` | off | FITS: rewrite an uncompressed image HDU as a tile-compressed binary table (`GZIP_1` for integers, `GZIP_2` for floats, quantisation off, one tile per row, every other HDU copied verbatim). In an interactive single-file TTY run, the candidate is fully verified before a default-No confirmation; elsewhere this flag is the explicit non-interactive opt-in. The handler is compiled in only with the `fits` cargo feature, so a `default` build reports `skipped` with `this build has no fits handler` — see §4.12 of [guarantees](guarantees.md) |
 | `--strip-metadata` | off | remove a fixed list of embedded metadata (text, comments, timestamps, Exif); not lossless — see [guarantees §2.7](guarantees.md#27-g4--metadata-removed-on-request) |
 | `--nested` | off | also optimize supported files stored inside archives |
@@ -118,9 +118,9 @@ reproducible and diffable.
 | `-h, --help` | — | the full text of §2; exits `0` |
 | `-V, --version` | — | one line, `tzim <version>`; exits `0` |
 
-A handler exists here only if the build compiled it: FITS, FLAC and PDF are non-default cargo features, so
-`--formats flac` in a default build is a usage error rather than a silent no-op. The build commands and what
-each feature contains are in [building.md](building.md).
+A handler exists here only if the build compiled it: FITS and FLAC are non-default cargo features, so
+`--formats flac` in a default build is a usage error rather than a silent no-op. PDF is in the default build
+from v1.0.0. The build commands and what each feature contains are in [building.md](building.md).
 
 ### FITS tile confirmation
 
@@ -289,7 +289,7 @@ The object keeps distinct:
 - `compiled_formats`: handlers present in this binary, regardless of run selection;
 - `default_enabled_formats`: handlers admitted without a run-time handler opt-in. FITS is deliberately omitted even in a build with the `fits` feature, because `--fits-tile` is separate explicit consent;
 - `selection_flags`: `--formats` is an allowlist, not a force flag, and never grants a handler-specific opt-in;
-- `handler_opt_ins`: run-time handler opt-ins and default-admission gates for compiled handlers; each record's presence means the handler is available. Compile-time-only FLAC/PDF options are represented by `build_features`, `compiled_formats`, and `default_enabled_formats` instead;
+- `handler_opt_ins`: run-time handler opt-ins and default-admission gates for compiled handlers; each record's presence means the handler is available. Compile-time-only FLAC options are represented by `build_features`, `compiled_formats`, and `default_enabled_formats` instead; PDF is default-enabled when compiled;
 - `transformations`: flags available in this build, each default-off and requiring explicit invocation. FITS contributes `--fits-tile` only when compiled;
 - `confirmation_policies`: confirmation and non-interactive behavior for transformations that can prompt. The FITS policy is present only when FITS is compiled and describes the direct-single-file TTY default-No prompt, post-verification timing, and the non-interactive explicit opt-in.
 
@@ -302,10 +302,10 @@ A representative default release-like build emits this one-line JSON object (sho
   "type": "capabilities",
   "capabilities_schema_version": 1,
   "result_schema_version": 2,
-  "tzim_version": "0.16.3",
-  "build_features": {"default": true, "png": true, "gzip": true, "zip": true, "ico": true, "jpeg": true, "jpeg-v1": true, "tiff": true, "zlib": true, "fits": false, "flac": false, "pdf": false, "zopfli": true},
-  "compiled_formats": ["png", "gzip", "zip", "ico", "jpeg", "tiff", "zlib"],
-  "default_enabled_formats": ["png", "gzip", "zip", "ico", "jpeg", "tiff", "zlib"],
+  "tzim_version": "1.0.0",
+  "build_features": {"default": true, "png": true, "gzip": true, "zip": true, "ico": true, "jpeg": true, "jpeg-v1": true, "tiff": true, "zlib": true, "fits": false, "flac": false, "pdf": true, "zopfli": true},
+  "compiled_formats": ["png", "gzip", "zip", "ico", "jpeg", "tiff", "zlib", "pdf"],
+  "default_enabled_formats": ["png", "gzip", "zip", "ico", "jpeg", "tiff", "zlib", "pdf"],
   "selection_flags": [{"flag": "--formats", "semantics": "allowlist", "scope": "compiled_formats", "default_set": "default_enabled_formats", "does_not_grant_handler_opt_ins": true}],
   "handler_opt_ins": [
     {"format": "jpeg", "default_admission_feature": "jpeg-v1", "default_enabled": true, "codec_only_selection_flag": "--formats jpeg"}

@@ -9,7 +9,21 @@ commits, were tested in CI, and were never tagged or packaged. Everything in the
 Planned releases are described in [docs/roadmap.md](docs/roadmap.md); the packaging policy is in
 [docs/releases.md](docs/releases.md).
 
-## [Unreleased]
+## [1.0.0] - 2026-12-04
+
+### Changed
+
+- **PDF FlateDecode recompression is part of the default build.** PDF is one of the most common document
+  formats and the bounded #80 handler has a measured gain: median 0.08 % of the file on the 2,208-file audit,
+  more than 1 % for about 30 % of accepted files, and tens of percent on weakly compressed streams. Scans and
+  already-tight files gain nothing. The handler still preserves object IDs/order, xref structure and `/ObjStm`
+  bytes, and it never repacks. The #57 fixed sample remains refused after measurement under its pre-registered
+  rule; that result is unchanged.
+- **The release default grows by 115,328 bytes.** The local `x86_64-unknown-linux-musl` release-profile
+  measurement is 1,190,088 bytes with PDF versus 1,074,760 without it. The owner-authorized 1.0.0 ceiling is
+  1,196,032 bytes. FITS and FLAC remain non-default.
+- **Version 1.0.0.** The crate, man page, capability output, packaging checks and release examples now name
+  1.0.0.
 
 ### Release tooling
 
@@ -23,16 +37,17 @@ Planned releases are described in [docs/roadmap.md](docs/roadmap.md); the packag
 
 ### Documentation
 
-- Corrected stale claims across the README and docs: shipped FLAC/PDF are no longer called unreleased,
-  the size badge and budgets match the 1,082,208-byte ceiling, the detection table lists JPEG and TIFF,
-  refusals name the actual pure-Rust codec status, and the CLI documents the shipped man page and
-  completions. Added an "implemented, not in the default build" table for FITS, FLAC and PDF and a
-  candidates table for zstd, ICO DIB → PNG, TIFF LZW/PackBits and DICOM.
-- Added [building.md](docs/building.md): the exact `cargo build` and `cargo install` commands for the three
-  non-default handlers (`fits`, `flac`, `pdf`), feature-only builds, the run-time switch each handler needs,
-  how to confirm the result with `--list-formats` and `--capabilities`, and why `--all-features` is a test
-  configuration rather than a binary to ship. README, CONTRIBUTING and the formats, CLI, dependencies,
-  releases and size-budget pages now point to it instead of naming a feature without the command.
+- Corrected stale claims across the README and docs: shipped handlers are no longer called unreleased, the
+  size badge and budgets match the 1.0.0 ceiling, the detection table lists JPEG and TIFF, refusals name the
+  actual pure-Rust codec status, and the CLI documents the shipped man page and completions. Added an
+  "implemented, not in the default build" table for FITS and FLAC and a candidates table for zstd,
+  ICO DIB → PNG, TIFF LZW/PackBits and DICOM.
+- Added [building.md](docs/building.md): the exact `cargo build` and `cargo install` commands for the
+  non-default handlers (`fits`, `flac`), feature-only builds (including PDF-only), the run-time switch each
+  handler needs, how to confirm the result with `--list-formats` and `--capabilities`, and why
+  `--all-features` is a test configuration rather than a binary to ship. README, CONTRIBUTING and the
+  formats, CLI, dependencies, releases and size-budget pages now point to it instead of naming a feature
+  without the command.
 
 ### Tests
 
@@ -307,8 +322,8 @@ Planned releases are described in [docs/roadmap.md](docs/roadmap.md); the packag
   and so measures more than the contract allows. `qpdf --check` passed on all 1 009 candidates and 173 rendered
   pages from 140 files were pixel-identical, so nothing was refused for unsoundness: it was refused for being a
   rounding error. What repacking would buy is **20.1 %**, which is the price of the invariant stated in bytes.
-  [guarantees §4.11](docs/guarantees.md#411-pdf--flatedecode-recompression-80-non-default-opt-in) keeps the contract and names it
-  refused, as FLAC's did.
+  [guarantees §4.11](docs/guarantees.md#411-pdf--flatedecode-recompression-80-default) keeps the contract. The
+  handler was later included in the 1.0.0 default; see the 1.0.0 entry above.
 - **FITS implementation is opt-in; the historical audit is retained with limits** (#59).
   [fits-audit §8](docs/fits-audit.md#8-the-measurement-and-the-rule-fixed-in-advance) measured 178 files from
   `astropy`, `cfitsio`, `drizzlepac` and `reproject` and reported a median **21.9 %** on **84.8 %** of that

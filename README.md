@@ -8,7 +8,7 @@
 
 [![ci](https://github.com/RUdolf1517/tzim/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/RUdolf1517/tzim/actions/workflows/ci.yml)
 [![release](https://img.shields.io/github/v/release/RUdolf1517/tzim?style=flat-square&color=0b3d91)](https://github.com/RUdolf1517/tzim/releases/latest)
-[![binary](https://img.shields.io/badge/static%20binary-1057%20KiB-111111?style=flat-square)](docs/size-budget.md)
+[![binary](https://img.shields.io/badge/static%20binary-1162%20KiB-111111?style=flat-square)](docs/size-budget.md)
 [![license](https://img.shields.io/badge/license-MIT-0b3d91?style=flat-square)](LICENSE)
 
 [Install](#install) · [Usage](#usage) · [Formats](#formats) · [Why tzim](#why-tzim) · [Compare](#choose-the-right-tool) · [Guarantees](#guarantees) · [Docs](#documentation)
@@ -59,12 +59,12 @@ You can also install with the shell script or Cargo:
 ```bash
 curl -fsSL https://raw.githubusercontent.com/RUdolf1517/tzim/main/install.sh | sh   # binary, no Rust
 cargo install tzim --locked                                                          # Rust 1.88+
-cargo install tzim --locked --features "fits,flac,pdf"                               # + FITS, FLAC and PDF
+cargo install tzim --locked --features "fits,flac"                                   # + FITS and FLAC
 ```
 
-The prebuilt channels install the default handlers. FITS, FLAC and PDF are compiled only when their cargo
-feature is named, so adding them requires the cargo command; [docs/building.md](docs/building.md) has the
-per-handler and feature-only recipes.
+The prebuilt channels install the default handlers, which include PDF from v1.0.0. FITS and FLAC are compiled
+only when their cargo feature is named, so adding them requires the cargo command;
+[docs/building.md](docs/building.md) has the per-handler and feature-only recipes.
 
 Linux (x86_64 and ARM64), macOS (Apple silicon and Intel). The install script checks the archive against the
 release's `SHA256SUMS` and refuses to install anything that does not match — and so should you, if you install
@@ -116,14 +116,14 @@ wrong binary. The original Windows ZIP remains a manual fallback; see the [relea
 for fixed-tag checksum verification and extraction commands.
 
 Winget manifests are generated for **local** `--manifest` use; they are not published to or searched through
-a winget community source. For v0.16.3, use a source checkout with Python 3.9+ to generate the manifest
-against the exact release archive:
+a winget community source. For v1.0.0, once its release is published, use a source checkout with Python 3.9+
+to generate the manifest against the exact release archive:
 
 ```powershell
-Invoke-WebRequest -Uri https://github.com/RUdolf1517/tzim/releases/download/v0.16.3/tzim-x86_64-pc-windows-msvc.zip -OutFile .\tzim-x86_64-pc-windows-msvc.zip
-python .\packaging\winget\generate.py --tag v0.16.3 --windows-archive .\tzim-x86_64-pc-windows-msvc.zip --output-dir .\winget-local
-winget validate --manifest .\winget-local\0.16.3
-winget install --manifest .\winget-local\0.16.3 --scope user --accept-package-agreements
+Invoke-WebRequest -Uri https://github.com/RUdolf1517/tzim/releases/download/v1.0.0/tzim-x86_64-pc-windows-msvc.zip -OutFile .\tzim-x86_64-pc-windows-msvc.zip
+python .\packaging\winget\generate.py --tag v1.0.0 --windows-archive .\tzim-x86_64-pc-windows-msvc.zip --output-dir .\winget-local
+winget validate --manifest .\winget-local\1.0.0
+winget install --manifest .\winget-local\1.0.0 --scope user --accept-package-agreements
 ```
 
 The release workflow generates and checksums a local manifest bundle for v0.16.0 and later releases.
@@ -175,29 +175,36 @@ Full flag reference: [docs/cli.md](docs/cli.md).
 | zlib (`.zlib`, `.zz`) | v0.9 | yes | Recompress the DEFLATE stream; header and Adler-32 preserved byte for byte | G3 |
 | FITS | v0.14 | no (`fits` + `--fits-tile`) | Tile-compress an uncompressed image HDU; every other HDU copied verbatim | G3 |
 | FLAC | v0.15 | no (`flac`) | Re-encode frames; exact PCM and STREAMINFO verification with an independent decoder | G3 |
-| PDF | v0.15 | no (`pdf`) | Recompress eligible FlateDecode streams; no repacking | G3 |
+| PDF | v0.15 / v1.0 | yes | Recompress eligible FlateDecode streams; no repacking | G3 |
 | DICOM | — | no | Audited; contract written; not implemented | — |
 | WebP, AVIF/HEIC, MP4/MKV, MP3, GIF, xz/bzip2/zstd/7z | — | no | Not supported ([reasons](docs/formats.md#5-refused-formats-and-candidates)) | — |
 
 A format is listed as supported only when its contract and tests exist. `--formats` narrows a mixed run; the
-release default processes the verified baseline JPEG subset without a flag.
+release default processes the verified baseline JPEG subset and PDF without a flag.
+
+PDF is one of the most common document formats, and the handler has a real measured gain: recompressing the
+eligible `FlateDecode` streams saved a median **0.08 %** of the file on the broad audit corpus, more than **1 %**
+for about 30 % of accepted files, and tens of percent on files whose streams were written weakly. Scans
+(`DCTDecode`/`JPXDecode`) and already-tight files gain nothing; the distribution is in the
+[PDF audit](docs/pdf-audit.md#9-the-measurement-method-corpus-and-the-rule-that-is-fixed-in-advance). PDF became
+part of the default build in v1.0.0; the #57 fixed sample remains a refusal under its pre-registered rule, and
+the handler is bounded to byte-preserving stream recompression with no repacking.
 
 ### Implemented, not in the default build
 
-The published binary carries only the default feature set. These handlers exist in the repository and are
-candidates for the main build, but are compiled only when named:
+The default binary carries the default feature set. These handlers exist in the repository and are candidates
+for the main build, but are compiled only when named:
 
 | Handler | Feature | Measured cost | Evidence | Why it is not default |
 | --- | --- | --- | --- | --- |
 | FITS | `fits` + `--fits-tile` | +36 KiB | 14/14 reference `funpack -C` round trips at `c69d25e`; 20/20 HDUs equal | size, plus a per-run transformation consent |
 | FLAC | `flac` | 836,384 B feature-only | 23/30 fixed rows, 744,570 B saved; sample only | narrow corpus evidence; three extra crates |
-| PDF | `pdf` | 742,176 B feature-only | #57 refused after measurement; #80 is a bounded opt-in | threshold refusal; narrow subset |
 
-Build all three with `cargo build --release --locked --features "fits,flac,pdf"`; per-handler and feature-only
-recipes are in [building.md](docs/building.md). FLAC and PDF run without a flag once compiled; FITS still needs
-`--fits-tile`. Sizes are from [size-budget §1](docs/size-budget.md#1-budget). Full admission is still open for
-all three; see the [FITS audit](docs/fits-audit.md#15-current-exact-sha-rerun-at-c69d25e),
-[FLAC audit](docs/flac-audit.md), [PDF audit](docs/pdf-audit.md) and [measurement status](docs/measurement-status.md).
+Build both with `cargo build --release --locked --features "fits,flac"`; per-handler and feature-only recipes
+are in [building.md](docs/building.md). FLAC runs without a flag once compiled; FITS still needs `--fits-tile`.
+Sizes are from [size-budget §1](docs/size-budget.md#1-budget). Full admission is still open for both; see the
+[FITS audit](docs/fits-audit.md#15-current-exact-sha-rerun-at-c69d25e), [FLAC audit](docs/flac-audit.md) and
+[measurement status](docs/measurement-status.md).
 
 ## Why tzim
 
@@ -216,7 +223,7 @@ ranking.
 
 | Tool | Scope | Where it stands out | Trade-off |
 | --- | --- | --- | --- |
-| **Tzim** | PNG/APNG, JPEG, TIFF, gzip, ZIP, ICO/CUR and zlib; FITS, FLAC and PDF in opt-in builds | One command for mixed file trees, explicit per-format preservation contracts and a reason for every refusal | Not the ratio winner in the published PNG or JPEG comparison |
+| **Tzim** | PNG/APNG, JPEG, TIFF, gzip, ZIP, ICO/CUR, zlib and PDF; FITS and FLAC in opt-in builds | One command for mixed file trees, explicit per-format preservation contracts and a reason for every refusal | Not the ratio winner in the published PNG or JPEG comparison |
 | **oxipng** | PNG / APNG | Best PNG ratio in this comparison: `oxipng -o max --strip none` saved **26.80 %** against Tzim's **7.63 %** on the published small-file benchmark | One format family; that run used more CPU time and memory than Tzim |
 | **jpegtran** | JPEG | Lossless JPEG transformations and entropy optimization; `jpegtran -copy all -optimize` saved **6.51 %** against Tzim's **2.15 %** in the published mixed-scope JPEG row | Different preservation scope: it handles progressive JPEG, which Tzim refuses, and re-serialises markers, which Tzim copies verbatim |
 

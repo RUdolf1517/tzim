@@ -130,7 +130,7 @@ instead of using a vetted crate.
   libjpeg-turbo and do export `jpeg_read_coefficients` / `jpeg_write_coefficients`. Using them would mean
   (a) `unsafe` FFI, which `[lints.rust] unsafe_code = "forbid"` rejects; (b) a C toolchain on Linux, macOS
   and Windows plus the musl cross-build used for the size measurement; (c) a build that is no longer
-  offline-and-`--offline`; (d) several hundred KiB of C object code in a binary with a 1,082,208-byte ceiling.
+  offline-and-`--offline`; (d) several hundred KiB of C object code in a binary with a 1,196,032-byte ceiling.
   Each of those contradicts a rule in §1.
 - **What is left is a bounded, testable amount of code.** The handler is a marker parser, a canonical
   Huffman decoder, an encoder with the same table construction the standard specifies in Annex K.2, and a
@@ -171,7 +171,9 @@ tests and `cargo deny` before these dependencies are accepted.
 
 Measured cost: the complete `flac`-only build is 836,384 bytes and the `pdf`-only build 742,176 bytes at exact
 SHA `7b82c9e` ([size-budget §1](size-budget.md#1-budget)). The fixed corpus saved 744,570 bytes with `flac`.
-The feature matrix in [size-budget §3](size-budget.md#3-feature-matrix) keeps the per-feature numbers.
+PDF joined the default build in 1.0.0 and adds 115,328 bytes to the default binary; the current gate and local
+measurement are in [size-budget §1](size-budget.md#100-default-with-pdf--local-measurement-2026-12-04). The
+feature matrix in [size-budget §3](size-budget.md#3-feature-matrix) keeps the per-feature numbers.
 
 ---
 
@@ -225,7 +227,7 @@ sample and a frame that could be wider than the terminal.
 ### 2.10 `jpeg-decoder` — the independent pixel check for JPEG
 
 - **Version:** 0.3 · **Licence:** MIT · **Feature:** `jpeg-v1`, included in the release default under #82.
-  The owner-authorized stripped `x86_64-unknown-linux-musl` ceiling is fixed at **1,082,208 bytes**; the
+  The owner-authorized stripped `x86_64-unknown-linux-musl` ceiling is **1,196,032 bytes** for 1.0.0; the
   final-SHA run, not this dependency review, supplies the acceptance measurement.
 - **Why:** coefficient, marker and byte comparisons in `verify` are implemented by this repository. A defect
   symmetric in the encoder and decoder could otherwise pass. `jpeg-decoder` shares no code with

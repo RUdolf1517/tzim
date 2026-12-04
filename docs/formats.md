@@ -51,20 +51,20 @@ on sizes and counts, so a few magic bytes in a random file cannot cause a large 
 | zlib (`.zlib`, `.zz`) | v0.9 | implemented | Recompress the DEFLATE stream; header and Adler-32 preserved byte for byte | 0–10 %, depends on the level that wrote the file | medium | [§4.10](guarantees.md#410-zlib-rfc-1950--v09) |
 | FITS (opt-in) | v0.14 / #59 | implemented, opt-in (`fits` + `--fits-tile`) | Uncompressed image HDU → tile-compressed `BINTABLE` (`GZIP_1`/`GZIP_2`, one tile per row); other HDUs copied verbatim | 14/14 reference `funpack -C` round trips and 20/20 exact HDU checks at `c69d25e`; full admission remains open ([report](https://github.com/RUdolf1517/tzim/pull/91#issuecomment-6545587417) · [status](measurement-status.md)) | high for the measured subset | [§4.12](guarantees.md#412-fits--tile-compressed-image-hdus-v014-opt-in) |
 | FLAC (opt-in) | v0.15 / #79 | implemented, opt-in (`flac`); not full admission | Re-encode supported audio with flacenc; verify exact PCM, STREAMINFO and remapped seekpoints with independent Claxon; metadata retained unless stripped | 23/30 valid rows optimized, 744,570 B saved at `5967e318`; sample only ([status](measurement-status.md)) | high for the measured subset | [§4.9](guarantees.md#49-flac--frame-re-encoding-79-non-default-opt-in) |
-| PDF (opt-in) | v0.15 / #57 / #80 | implemented, opt-in (`pdf`); #57 refused after measurement | Recompress only eligible FlateDecode streams; preserve object IDs/order, xref, object streams and non-target bytes; no repacking | 18/21 fixed outputs accepted; median `faithful_pct` 0.0003413%, below the 1% bar, so #57 was **refused after measurement**; #80 remains a separate opt-in ([audit §13](pdf-audit.md#13-pr-84-exact-head-57-rerun-at-5967e31)) | high for the narrow subset | [§4.11](guarantees.md#411-pdf--flatedecode-recompression-80-non-default-opt-in) |
+| PDF (default) | v0.15 / v1.0 / #80 | implemented, default since v1.0.0 | Recompress only eligible FlateDecode streams; preserve object IDs/order, xref, object streams and non-target bytes; no repacking | Median 0.08 % of the file on the broad audit; >1 % for ~30 % of accepted files; tens of percent on weakly compressed streams; 0 % on scans ([audit §9](pdf-audit.md#9-the-measurement-method-corpus-and-the-rule-that-is-fixed-in-advance)). The #57 fixed sample remains a refusal under its pre-registered rule | high for the narrow subset | [§4.11](guarantees.md#411-pdf--flatedecode-recompression-80-default) |
 
 ### Implemented, not in the default build
 
-The published binary carries the default feature set. These handlers exist in the repository and are
-candidates for the main build:
+The default binary carries the default feature set. These handlers exist in the repository and are candidates
+for the main build:
 
 | Handler | Feature | Measured cost | Evidence | Blocker |
 | --- | --- | --- | --- | --- |
 | FITS | `fits` + `--fits-tile` | +36 KiB | 14/14 `funpack -C` round trips, 20/20 exact HDUs at `c69d25e` | size; per-run consent; full admission open |
 | FLAC | `flac` | 836,384 B feature-only | 23/30 fixed rows, 744,570 B saved at `5967e318` | narrow corpus; three extra crates |
-| PDF | `pdf` | 742,176 B feature-only | #57 refused after measurement; #80 is bounded | threshold refusal; narrow subset |
 
-A build includes a handler only when its feature is named; FITS also needs `--fits-tile` at run time. Commands,
+A build includes a handler only when its feature is named; FITS also needs `--fits-tile` at run time. PDF is in
+the default set from v1.0.0 and is dropped only by `--no-default-features` or a narrower feature list. Commands,
 feature-only builds and the `--list-formats` / `--capabilities` check are in [building.md](building.md). A binary
 without the feature reports `skipped` with `this build has no <format> handler`.
 
@@ -137,14 +137,15 @@ If any item is missing, the format stays out. There is no "experimental support"
 
 ## 5. Refused formats and candidates
 
-Refusal is policy until the owner authorizes a follow-up. PDF and FLAC are implemented as non-default
-features, not full admissions (see the matrix in §2). A candidate stays out until it meets §4.
+Refusal is policy until the owner authorizes a follow-up. FLAC is implemented as a non-default feature; PDF is
+in the default build from v1.0.0, and both remain narrower than full admission (see the matrix in §2). A
+candidate stays out until it meets §4.
 
 ### 5.1 Refused
 
 | Format | Why |
 | --- | --- |
-| **PDF outside the narrow subset / without the `pdf` feature** | Only a bounded FlateDecode subset; #57 was refused after measurement; no repacking. See [PDF audit §11](pdf-audit.md#11-pr-84-follow-up--57-fixed-21-output-sample). |
+| **PDF constructs outside the accepted subset** | The default handler recompresses only eligible FlateDecode streams; encrypted, signed, linearized, incrementally updated and unsupported-xref files are refused, and repacking is forbidden. #57's fixed sample remains a refusal under its pre-registered rule. See [PDF audit §11](pdf-audit.md#11-pr-84-follow-up--57-fixed-21-output-sample). |
 | **AVIF / HEIC / JPEG XL** | Encoders exist (`ravif`, `gamut-jxl`), but shrinking them means re-encoding pixels, which is a format change (G2) or a lossy path. HEIC also carries patent constraints; `jxl-encoder` is AGPL/commercial. |
 | **MP4 / MOV / MKV / WebM / AVI** | Savings require metadata removal or re-muxing, which changes data; re-encoding is lossy. |
 | **MP3 / AAC / Opus / Vorbis** | Nothing to gain without lossy re-encoding; moving ID3 tags changes bytes and risks data. |
@@ -210,6 +211,7 @@ Why the order in the roadmap is PNG → gzip → ZIP → ICO/APNG → JPEG:
    shipped last with pixel-level verification; #82 later admitted that verified baseline subset to the
    release default within the unchanged binary-size ceiling.
 
-Documents and PDF are excluded from full admission not because they are unpopular, but because "popular" and
-"safe to rewrite" are different properties, and only the second one matters here. The bounded non-default PDF
-handler is the exception described in [guarantees §4.11](guarantees.md#411-pdf--flatedecode-recompression-80-non-default-opt-in).
+PDF is one of the most common document formats, and the handler has a measured gain, so it joined the default
+build in v1.0.0. It stays bounded to byte-preserving FlateDecode recompression; the forbidden repack is where
+the large percentages would come from, and it remains out of scope. See
+[guarantees §4.11](guarantees.md#411-pdf--flatedecode-recompression-80-default).
